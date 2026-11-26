@@ -21,7 +21,7 @@ APP = '프로밀리아 맵스 트래커'
 VER = '1.1.0'
 # 자동 업데이트를 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
 # promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 업데이트 확인을 하지 않음
-REPO = ''
+REPO = 'azprguide/promilia-tracker'
 PORT = 46822
 MAP_URL = 'https://azur-promilia.pages.dev/map'
 ORIGINS = ('https://azur-promilia.pages.dev', 'http://localhost:8791', 'http://127.0.0.1:8791')   # 이 사이트에서만 연결 허용
