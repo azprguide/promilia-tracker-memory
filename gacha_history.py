@@ -221,9 +221,16 @@ def on_message(data):
     except Exception:
         return None
     if m.get('t') == 'gacha_get':
+        # 12-04 (사용자 제보 · 「10연 안의 순서가 거꾸로 — 한요요가 모르윈보다 나중인데 먼저로 셈」): 저장한 순번 s 는 게임 기록 목록 순서(화면 위 → 아래)인데,
+        #   게임 기록은 10연 안에서도 최근이 위(게임의 5성 카운트로 확인된 제보) — 사이트는 s 가 작을수록 먼저 뽑은 것으로 셈 → 보낼 때 한 기록 번호 안에서 순번을 뒤집음
+        #   (저장 파일은 그대로 · 예전에 모은 기록도 다시 보낼 때 바로잡힘 · 사이트는 기록 번호마다 통째로 바꿔 넣음)
         with GH.lock:
-            rows = sorted(GH.records.values(), key=lambda x: (x['at'], x['r'], x['s']))
-        return json.dumps({'t': 'gacha', 'app': 'promilia-tracker', 'v': 2, 'uid': GH.uid, 'records': rows, 'status': GH.status}, ensure_ascii=False, separators=(',', ':'))
+            n = {}
+            for x in GH.records.values():
+                n[x['r']] = max(n.get(x['r'], 0), x['s'] + 1)
+            rows = sorted((dict(x, s=n[x['r']] - 1 - x['s']) for x in GH.records.values()), key=lambda x: (x['at'], x['r'], x['s']))
+        # v 3 (12-04): 바로잡은 순번 — 사이트는 v 2 이하만 고쳐 씀
+        return json.dumps({'t': 'gacha', 'app': 'promilia-tracker', 'v': 3, 'uid': GH.uid, 'records': rows, 'status': GH.status}, ensure_ascii=False, separators=(',', ':'))
     return None
 
 

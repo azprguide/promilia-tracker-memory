@@ -1,12 +1,14 @@
 """프로밀리아 맵스 트래커 (2026-11-26) — 포터블 GUI
 
 게임(AzurPromilia.exe) 메모리를 '읽기만' 해서 캐릭터 좌표를 찾고, 내 PC 안의 웹소켓(ws://127.0.0.1:46822)으로
-프로밀리아 가이드 지도(azur-promilia.pages.dev/map)에 보냄. 게임에 쓰기 · 코드 주입 · 보안 우회는 하지 않음.
+프로밀리아 가이드 지도(azprguide.xyz/map)에 보냄. 게임에 쓰기 · 코드 주입 · 보안 우회는 하지 않음.
 관리자 권한이 필요함(게임이 관리자 권한으로 실행되어, 일반 권한으로는 읽기 권한이 거부됨 — exe 는 실행할 때 관리자 권한을 요청).
 
 좌표 찾기
   0) 실시간(기본): IL2CPP 객체 PlayerEntityManageSystem.m_listenerPos + 지역 번호 WorldSceneLayerManager.m_CurrentCityId
      (클래스 이름 → 클래스 정보 → 필드 이름으로 오프셋 → 객체 · 아래 find_player)
+     2.3.3: 클래스 정보는 +0x40 · +0x48 · +0x78 이 자기 자신인 모양으로 바로 찾음(find_classes_fast · 못 찾으면 예전 방식) ·
+     플레이어 객체는 이름 칸이 진짜 문자열을 가리키는 것만 · 같은 게임 동안 클래스 기억(_CLS) · 지난 객체 근처부터(_NEAR)
   1) 표식으로 바로(0 이 실패할 때 · 1초쯤 느림): 캐릭터 주변 불러오기 범위를 관리하는 게임 구조체 — 위치(x, y, z) +0x1E0 · 반경 125.0 +0x1EC ·
      125² = 15625.0 +0x228 · (6144, 2048) +0x258 — 세 값이 함께 맞는 곳을 개인 메모리에서 찾음 (보통 몇 초 · 전체를 훑어도 10초 안팎)
   2) 표식이 안 맞으면(게임 패치로 구조가 바뀐 경우): 후보를 모은 뒤 캐릭터가 달리면 같은 경로로 크게 움직인 값 묶음을 고름
@@ -16,15 +18,19 @@
 import asyncio, base64, hashlib, json, os, struct, sys, time, threading, webbrowser, subprocess
 import ctypes, ctypes.wintypes as W
 import numpy as np
+import diag                     # 진단 로그 (11-27 · 화면 인식 트래커와 같은 모듈 · 동의했을 때만 이 PC 에 기록)
 
-APP = '프로밀리아 맵스 트래커'
-VER = '1.1.0'
-# 자동 업데이트를 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
-# promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 업데이트 확인을 하지 않음
-REPO = 'azprguide/promilia-tracker'
+APP = '프로밀리아 맵스 트래커 - 메모리'
+VER = '2.4.0'   # 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
+# 새 버전을 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
+# promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 확인하지 않음 · 업데이트는 알림만(강제 업데이트 없음)
+# 11-27: 화면 인식 트래커와 같은 저장소를 써도 섞이지 않게 이 트래커는 'mem-' 으로 시작하는 태그(mem-1.2.0)만 새 버전으로 봄
+REPO = 'azprguide/promilia-tracker-memory'   # 12-05: 메모리 트래커는 따로 저장소(사용자 지시 · 이미지 트래커는 azprguide/promilia-tracker-image — 옛 이름 promilia-tracker)
+TAG_PREFIX = ''   # 12-05: 새 저장소는 이 트래커만 쓰므로 앞말 없는 태그(v2.4.0) · 2.3.8 이하는 옛 저장소의 'mem-' 태그를 봄
 PORT = 46822
-MAP_URL = 'https://azur-promilia.pages.dev/map'
-ORIGINS = ('https://azur-promilia.pages.dev', 'http://localhost:8791', 'http://127.0.0.1:8791')   # 이 사이트에서만 연결 허용
+MAP_URL = 'https://azprguide.xyz/map'   # 11-27: 사이트 새 주소
+# 이 사이트에서만 연결 허용 (11-27: 새 주소 azprguide.xyz · www 추가 — 화면 인식 트래커 2.0.3 과 같음)
+ORIGINS = ('https://azur-promilia.pages.dev', 'https://azprguide.xyz', 'https://www.azprguide.xyz', 'http://localhost:8791', 'http://127.0.0.1:8791')
 XMIN, XMAX, YMIN, YMAX = -1300.0, 2100.0, -400.0, 900.0
 CHUNK = 16 << 20
 PG = 0x1000 + 16
@@ -96,8 +102,13 @@ class Proc:
                 yield m.BaseAddress, m.RegionSize
             a = m.BaseAddress + m.RegionSize
 
-    def chunks(self, overlap=0):
-        for base, size in self.regions():
+    def chunks(self, overlap=0, near=None):
+        """개인 메모리를 16MB씩 읽음. near(주소)를 주면 그 주소가 든 영역부터 읽고 앞쪽은 맨 뒤로 (12-02: 지난번 객체 자리 근처부터)"""
+        regs = list(self.regions())
+        if near:
+            i = next((k for k, (b, s) in enumerate(regs) if near < b + s), 0)
+            regs = regs[i:] + regs[:i]
+        for base, size in regs:
             off = 0
             while off < size:
                 n = min(CHUNK + overlap, size - off); b = self.read(base + off, n)
@@ -109,14 +120,20 @@ class Proc:
         if not addrs.size:
             return np.zeros((0, 3), np.float32)
         pages, inv = np.unique(addrs >> np.uint64(12), return_inverse=True)
-        buf = np.zeros(pages.size * PG, np.uint8); good = np.zeros(pages.size, bool)
+        buf = np.zeros(pages.size * PG, np.uint8); got = np.zeros(pages.size, np.int64)
         for i, pgn in enumerate(pages.tolist()):
             b = self.read(pgn << 12, PG)
+            if len(b) < 0x1000:
+                # 12-03 (2.3.7 · 「던전에 다녀오면 연결됨 ↔ 찾는 중 무한 반복」의 진짜 원인): 다음 쪽을 읽을 수 없으면(이 쪽이 메모리 영역의 마지막 쪽)
+                #   쪽 + 16바이트 읽기가 통째로 실패(0바이트 · 오류 299)해서 좌표가 계속 「값 없음」이었음 — 객체는 멀쩡해 state() 는 ok 라 다시 찾아도 같은 자리.
+                #   던전에서 돌아오면 플레이어 객체가 새 자리에 만들어지는데 그 자리가 영역 끝 쪽이면 걸림 → 이 쪽만 다시 읽음
+                b = self.read(pgn << 12, 0x1000)
             if len(b) >= 0x1000:
-                buf[i * PG:i * PG + len(b)] = np.frombuffer(b, np.uint8); good[i] = True
-        off = inv.astype(np.int64) * PG + (addrs & np.uint64(0xFFF)).astype(np.int64)
+                buf[i * PG:i * PG + len(b)] = np.frombuffer(b, np.uint8); got[i] = len(b)
+        inoff = (addrs & np.uint64(0xFFF)).astype(np.int64)
+        off = inv.astype(np.int64) * PG + inoff
         out = buf[off[:, None] + np.arange(12)].view(np.float32).reshape(-1, 3).copy()
-        out[~good[inv]] = np.nan
+        out[got[inv] < inoff + 12] = np.nan                               # 쪽을 못 읽었거나 · 값이 못 읽은 다음 쪽에 걸침
         return out
 
 
@@ -151,6 +168,8 @@ def find_sig(p, stop):
 # 지금 장면(지역): WorldSceneLayerManager.m_CurrentCityId (int) — 지도 자료의 장면 번호(100 새싹 골짜기 · 101 플리스 성방 · 200 샤루루 마을 · 701 하우징)와 같은 번호
 PLAYER = (b'Lens.Gameplay.Modules.BigWorld', b'PlayerEntityManageSystem', b'm_listenerPos', 0x50)
 CITY = (b'Lens.Gameplay.Modules.WorldSceneLayer', b'WorldSceneLayerManager', b'm_CurrentCityId', None)
+BODY_PATH = (0x10, 0x130, 0x8, 0x190)   # 12-02 (2.3.5) 두 번째 좌표 경로 (Player.body_addr) — 실측: 비행 · 걷기 80초 동안 listenerPos 와 1~2m 안에서 같이 움직임
+BODY_NEAR = 5.0                      # 두 좌표가 이 거리(m) 안이면 listenerPos 를 씀 (몸 위치와 1~2m 차이는 늘 있음)
 FIELDINFO = 0x20                     # FieldInfo { char* name; Il2CppType* type; Il2CppClass* parent; int32 offset; uint32 token }
 
 
@@ -188,9 +207,42 @@ def cstr(p, a, n=96):
     return b[:i] if i >= 0 else b
 
 
-def find_classes(p, specs, stop):
-    """specs = [(네임스페이스, 클래스 이름), …] → {(ns, name): [Il2CppClass 주소]} — +0x10 name · +0x18 namespace"""
-    strs = find_strs(p, [w for sp in specs for w in sp], stop, cap=20000)   # 흔한 이름(MyPlayerData 등)은 사본이 수백 개라 넉넉히
+def find_classes_fast(p, specs, stop):
+    """12-02 빠른 길: 클래스 정보(Il2CppClass)는 +0x40 element_class · +0x48 castClass · +0x78 klass 가 모두 자기 자신을 가리킴 →
+    이름 글자를 찾지 않고 이 모양만 개인 메모리에서 찾은 뒤, 그 자리의 이름(+0x10) · 네임스페이스(+0x18)를 읽어 맞춤.
+    클래스 정보는 개인 메모리 앞쪽(월드에서 1GB 쯤)에 모여 있어 다 찾으면 바로 멈춤 → 1~2초 (예전: 이름 글자를 15GB 전체에서 찾느라 20초 넘게)"""
+    names = {nm: ns for ns, nm in specs}; L = max(len(nm) for nm in names) + 1; out = {}
+    for base, b in p.chunks(overlap=0x80):
+        if stop():
+            break
+        q = np.frombuffer(b[:len(b) // 8 * 8], np.uint64)
+        if q.size < 16:
+            continue
+        self_ = np.uint64(base) + np.arange(q.size, dtype=np.uint64) * np.uint64(8) - np.uint64(0x40)   # 칸 j 가 +0x40 이라면 그 클래스 주소
+        j = np.nonzero((q[:-8] == self_[:-8]) & (q[1:-7] == self_[:-8]) & (q[7:-1] == self_[:-8]))[0]
+        for i in j.tolist():
+            if i < 6:
+                continue
+            nm = cstr(p, int(q[i - 6]), L)
+            if nm in names and (names[nm], nm) not in out:
+                ns = cstr(p, int(q[i - 5]), len(names[nm]) + 1)
+                if ns == names[nm]:
+                    out[(ns, nm)] = [base + i * 8 - 0x40]
+        if all(sp in out for sp in specs):
+            break
+    return out
+
+
+def find_classes(p, specs, stop, quick=True):
+    """specs = [(네임스페이스, 클래스 이름), …] → {(ns, name): [Il2CppClass 주소]} — +0x10 name · +0x18 namespace
+    12-02: 클래스 이름만 찾음(네임스페이스는 클래스 정보의 포인터로 확인 — 예전엔 네임스페이스 글자도 메모리 전체에서 찾았음) ·
+    먼저 빠른 길(find_classes_fast) → 하나라도 못 찾으면 예전 방식(이름 글자 → 그 글자를 가리키는 클래스 정보)으로"""
+    if quick:
+        out = find_classes_fast(p, specs, stop)
+        if all(sp in out for sp in specs) or stop():
+            return out
+        return find_classes(p, specs, stop, quick=False)
+    strs = find_strs(p, [sp[1] for sp in specs], stop, cap=20000)   # 흔한 이름(MyPlayerData 등)은 사본이 수백 개라 넉넉히
     want = {}
     for ns, nm in specs:
         for a in strs[nm]:
@@ -232,12 +284,12 @@ def field_offset(p, klass, field):
     return None
 
 
-def find_instances(p, karr, offs, check, stop, need=()):
+def find_instances(p, karr, offs, check, stop, need=(), near=None):
     """머리(klass)가 karr 중 하나인 객체를 찾음 → [(객체 주소, klass)]. check 로 값 확인.
-    need = 꼭 찾아야 하는 klass 묶음들 — 묶음마다 하나 이상 찾은 뒤 조금 더 보고 멈춤 (없으면 끝까지)"""
+    need = 꼭 찾아야 하는 klass 묶음들 — 묶음마다 하나 이상 찾은 뒤 조금 더 보고 멈춤 (없으면 끝까지) · near = 이 주소 근처부터 읽음"""
     hits = []; done_at = None; span = max(offs) + 16
     karr = np.array(sorted(set(karr)), np.uint64)
-    for base, b in p.chunks(overlap=span):
+    for base, b in p.chunks(overlap=span, near=near):
         if stop():
             break
         q = np.frombuffer(b[:len(b) // 8 * 8], np.uint64)
@@ -282,20 +334,57 @@ class Player:
                 live.append(o + self.poff)
         return ('ok', live) if live else ('wait', []) if alive else ('gone', [])
 
+    def body_addr(self, p):
+        """12-02 (2.3.5): 두 번째 좌표 — 조종 중인 캐릭터의 몸 위치(Unity 쪽 객체) 주소. 경로: GameObject +0x10(Unity 객체) → +0x130 → +0x8 → +0x190 (float3)
+        listenerPos(소리 듣는 위치)는 날아다니는 탈것 등에서 가끔 갱신이 멈춰(실측 12-02 22:47 · 20초 넘게) 그때 대신 씀. 못 읽으면 None"""
+        if self.goff is None:
+            return None
+        for o in self.objs:
+            a = struct.unpack('<Q', p.read(o + self.goff, 8) or b'\0' * 8)[0]
+            for off in BODY_PATH[:-1]:
+                if not 0x10000 < a < 0x7FFFFFFFFFFF:
+                    a = 0; break
+                b = p.read(a + off, 8); a = struct.unpack('<Q', b)[0] if len(b) == 8 else 0
+            if 0x10000 < a < 0x7FFFFFFFFFFF and plausible(p.f3(a + BODY_PATH[-1])):
+                return a + BODY_PATH[-1]
+        return None
+
+
+# 12-02 빨리 붙기: 클래스 정보는 게임이 켜져 있는 동안 자리가 안 바뀜 → 같은 게임 프로세스면 기억해 두고 다시 찾을 때는 객체만 찾음.
+#   지난번 플레이어 객체가 있던 자리 근처부터 읽음(다음 객체도 비슷한 곳에 만들어지는 편 · 월드에선 개인 메모리 15GB 중 3GB 쯤)
+_CLS = {}                            # {'pid', 'pk', 'ck', 'offs'} — 필드 자리까지 다 읽힌 뒤에만 기억
+_NEAR = {}                           # {'pid', 'addr'} 지난번 플레이어 객체 주소
+
+
+def _type_name(p, obj):
+    """IL2CPP 객체 obj 의 클래스 이름 (머리 → 클래스 정보 +0x10 이름)"""
+    b = p.read(obj, 8)
+    k = struct.unpack('<Q', b)[0] if len(b) == 8 else 0
+    if not 0x10000 < k < 0x7FFFFFFFFFFF:
+        return b''
+    b = p.read(k + 0x10, 8); nm = struct.unpack('<Q', b)[0] if len(b) == 8 else 0
+    return cstr(p, nm, 24) if 0x10000 < nm < 0x7FFFFFFFFFFF else b''
+
 
 def find_player(p, stop):
-    """→ Player 또는 None(클래스를 못 찾음 — 게임이 아직 덜 켜졌거나 구조가 바뀜)"""
-    cls = find_classes(p, [PLAYER[:2], CITY[:2]], stop)
-    pk, ck = cls.get(PLAYER[:2], []), cls.get(CITY[:2], [])
-    if not pk:
-        return None
-    fo = lambda ks, f: next((o for o in (field_offset(p, k, f) for k in ks) if o is not None), None)
-    poff = fo(pk, PLAYER[2]) or PLAYER[3]
-    goff = fo(pk, b'm_controllingGameObject')                         # 조종 중인 캐릭터(GameObject) — 로딩 · 로비에서는 비어 있음
-    noff = fo(pk, b'<className>k__BackingField')                      # 객체 확인용(문자열 포인터)
-    coff = fo(ck, CITY[2]) if ck else None
-    eoffs = [o for o in (fo(ck, b'm_CurrentEntries'), fo(ck, b'm_PreloadEntries')) if o is not None] if ck else []
-    St.debug = f'좌표 필드 +{poff:#x} · 캐릭터 필드 ' + (f'+{goff:#x}' if goff is not None else '없음') + ' · 장면 필드 ' + (f'+{coff:#x}' if coff else '없음')
+    """→ Player(객체가 아직 없으면 objs 가 빈 Player — 접속 전 화면) 또는 None(클래스를 못 찾음 — 게임이 아직 덜 켜졌거나 구조가 바뀜)"""
+    c = _CLS if _CLS.get('pid') == p.pid and all(cstr(p, struct.unpack('<Q', p.read(k + 0x10, 8) or b'\0' * 8)[0], 64) == PLAYER[1] for k in _CLS['pk']) else None
+    if c:
+        pk, ck = c['pk'], c['ck']; poff, goff, noff, coff, eoffs = c['offs']
+    else:
+        cls = find_classes(p, [PLAYER[:2], CITY[:2]], stop)
+        pk, ck = cls.get(PLAYER[:2], []), cls.get(CITY[:2], [])
+        if not pk:
+            return None
+        fo = lambda ks, f: next((o for o in (field_offset(p, k, f) for k in ks) if o is not None), None)
+        poff = fo(pk, PLAYER[2]) or PLAYER[3]
+        goff = fo(pk, b'm_controllingGameObject')                     # 조종 중인 캐릭터(GameObject) — 로딩 · 로비에서는 비어 있음
+        noff = fo(pk, b'<className>k__BackingField')                  # 객체 확인용(문자열 포인터)
+        coff = fo(ck, CITY[2]) if ck else None
+        eoffs = [o for o in (fo(ck, b'm_CurrentEntries'), fo(ck, b'm_PreloadEntries')) if o is not None] if ck else []
+        if goff is not None and noff is not None and (coff is not None or not ck):   # 접속 전엔 필드 표가 덜 채워져 있음 → 다 읽힌 뒤에만 기억
+            _CLS.clear(); _CLS.update(pid=p.pid, pk=pk, ck=ck, offs=(poff, goff, noff, coff, eoffs))
+    St.debug = f'좌표 필드 +{poff:#x} · 캐릭터 필드 ' + (f'+{goff:#x}' if goff is not None else '없음') + ' · 장면 필드 ' + (f'+{coff:#x}' if coff else '없음') + (' · 클래스 기억' if c else '')
     pset, cset = set(pk), set(ck)
     isptr = lambda v: 0x10000 < v < 0x7FFFFFFFFFFF
 
@@ -304,18 +393,91 @@ def find_player(p, stop):
         if mon and not isptr(mon):
             return False                                              # IL2CPP 객체 머리: +8 monitor = 0 또는 포인터
         if k in pset:                                                 # 플레이어 객체: 값은 아직 없어도 됨(로딩 중) — 객체 모양만 확인
-            return noff is None or isptr(struct.unpack_from('<Q', b, o + noff)[0])
+            # 12-02: 이름 칸이 진짜 문자열(System.String 객체)을 가리켜야 함 — 예전엔 포인터이기만 하면 통과해서 클래스 정보 · 메서드 표 안의
+            #   가짜 '객체'(머리 자리에 우연히 클래스 주소가 있는 곳)를 먼저 잡고 멈춤 → 30초 기다렸다 처음부터 다시 찾기를 되풀이했음(월드에서 28초 × 여러 번)
+            if noff is None:
+                return False
+            nm = struct.unpack_from('<Q', b, o + noff)[0]
+            return isptr(nm) and _type_name(p, nm) == b'String'
         if coff is None:
             return False
         city = struct.unpack_from('<i', b, o + coff)[0]
         return 100 <= city < 100000 and all(isptr(struct.unpack_from('<Q', b, o + e)[0]) for e in eoffs)
     offs = [poff] + ([goff] if goff is not None else []) + ([noff] if noff is not None else []) + ([coff] + eoffs if coff else [])
-    hits = find_instances(p, pk + ck, offs, check, stop, need=[pset] + ([cset] if coff else []))
+    near = _NEAR['addr'] if _NEAR.get('pid') == p.pid else None
+    # 12-02 (2.3.4): 장면 객체는 꼭 찾지 않아도 멈춤(need = 플레이어만) — 로딩 직후엔 장면 번호가 아직 0 이라 끝까지 훑느라 다시 찾기가 10초 걸리고도 못 찾았음
+    #   → 못 찾은 장면은 연결된 뒤 find_cities 가 따로 다시 찾음
+    hits = find_instances(p, pk + ck, offs, check, stop, need=[pset], near=near)
     objs = sorted({a for a, k in hits if k in pset})
-    if not objs:
-        return None
+    if objs:                                                          # 플레이어 · 장면 객체 중 앞쪽 자리부터 다음에 읽음
+        _NEAR.clear(); _NEAR.update(pid=p.pid, addr=min(a for a, _ in hits))
     cities = sorted({a + coff for a, k in hits if k in cset}) if coff else []
     return Player(objs, poff, goff, pset, cities)
+
+
+def find_cities(p, stop):
+    """12-02 (2.3.4): 연결된 뒤 장면 번호 자리만 다시 찾음 → [장면 번호 주소] (클래스를 아직 기억하지 못했으면 [])
+    다시 찾기 때 장면 객체가 로딩 중(번호 0)이라 못 찾거나, 장면이 바뀌어 예전 객체가 사라지면 사이트가 어느 지도인지 몰라 점이 따라가지 않았음"""
+    c = _CLS if _CLS.get('pid') == p.pid else None
+    if not c or not c['ck'] or c['offs'][3] is None:
+        return []
+    ck, (_, _, _, coff, eoffs) = c['ck'], c['offs']
+    cset = set(ck); isptr = lambda v: 0x10000 < v < 0x7FFFFFFFFFFF
+
+    def check(b, o, k):
+        mon = struct.unpack_from('<Q', b, o + 8)[0]
+        if mon and not isptr(mon):
+            return False
+        city = struct.unpack_from('<i', b, o + coff)[0]
+        return 100 <= city < 100000 and all(isptr(struct.unpack_from('<Q', b, o + e)[0]) for e in eoffs)
+    near = _NEAR['addr'] if _NEAR.get('pid') == p.pid else None
+    hits = find_instances(p, ck, [coff] + eoffs, check, stop, need=[cset], near=near)
+    return sorted({a + coff for a, k in hits if k in cset})
+
+
+_CITYMEM = {}                        # 12-02 (2.3.5): {'pid', 'addrs'} 지난번에 읽은 장면 번호 자리
+
+
+def remember_cities(p, addrs, verified=False):
+    """verified: 메모리를 새로 훑어 찾은 자리 (12-04: 같은 자리면 확인 표시를 이어 감 — 장면 이동마다 확인 훑기를 되풀이하지 않게)"""
+    if addrs:
+        same = _CITYMEM.get('pid') == p.pid and sorted(_CITYMEM.get('addrs') or []) == sorted(addrs)
+        v = verified or (same and _CITYMEM.get('verified', False))
+        _CITYMEM.clear(); _CITYMEM.update(pid=p.pid, addrs=list(addrs), verified=v)
+
+
+def reuse_cities(p):
+    """12-02 (2.3.5): 장면 이동 · 다시 연결 때 지난번 장면 번호 자리가 아직 같은 클래스 객체이고 번호가 정상이면 그대로 씀
+    (예전엔 매번 메모리를 다시 훑느라 장면 번호가 10~20초 늦게 붙어, 그동안 사이트 지도가 어느 지도인지 몰랐음)"""
+    c = _CLS if _CLS.get('pid') == p.pid else None
+    if not c or _CITYMEM.get('pid') != p.pid or c['offs'][3] is None:
+        return []
+    coff, ck = c['offs'][3], set(c['ck']); out = []
+    for a in _CITYMEM['addrs']:
+        h, v = p.read(a - coff, 8), p.read(a, 4)
+        if len(h) == 8 and len(v) == 4 and struct.unpack('<Q', h)[0] in ck and 100 <= struct.unpack('<i', v)[0] < 100000:
+            out.append(a)
+    return out
+
+
+def city_probe(p):
+    """12-04 (2.3.8): 지난번 장면 번호 자리를 가볍게 봄 → (번호가 정상인 자리 목록, 로딩 중인지)
+    게임은 장면을 옮길 때 m_CurrentCityId 를 0 으로 비웠다가(ClearCurrentScene) 새 장면에 들어가면 채움(OnEnterScene · dump.cs) —
+    같은 객체가 계속 쓰이므로(실측: 100 → 5003 → 100 모두 같은 자리) 객체가 살아 있고 번호가 0 이면 「로딩 중」"""
+    c = _CLS if _CLS.get('pid') == p.pid else None
+    if not c or _CITYMEM.get('pid') != p.pid or c['offs'][3] is None:
+        return [], False
+    coff, ck = c['offs'][3], set(c['ck']); out = []; loading = False
+    for a in _CITYMEM['addrs']:
+        h, v = p.read(a - coff, 8), p.read(a, 4)
+        if len(h) != 8 or len(v) != 4 or struct.unpack('<Q', h)[0] not in ck:
+            continue
+        n = struct.unpack('<i', v)[0]
+        if 100 <= n < 100000:
+            out.append(a)
+        elif n == 0:
+            loading = True
+    return out, loading and not out
 
 
 def scan_candidates(p, stop):
@@ -365,6 +527,7 @@ class St:
     method = ''
     city = None
     city_addrs = []
+    scenes = {}              # 장면 번호(문자) → 이름 (load_scenes · 사이트 지도 자료)
     gacha_count = 0
     gacha_status = ''
     debug = ''
@@ -375,6 +538,10 @@ class St:
     reconnect = threading.Event()
     quit = False
     cfg = {'auto': True, 'motion': True}
+    remote = 'off'           # 다른 기기 연결 (relay.py): off · wait · on · error
+    viewers = 0
+    remote_msg = ''
+    remote_restart = False
 
 
 def load_cfg():
@@ -395,6 +562,39 @@ def setstate(s, msg=''):
     St.state, St.msg = s, msg
 
 
+# 장면 이름표 (2.3.1 · 11-30): 창의 장소 이름을 사이트 지도 자료의 cities(장면 번호 → 이름)로 — 게임 업데이트로 새 던전이 생겨도
+#   사이트 자료만 바뀌면 트래커를 다시 받지 않아도 이름이 나옴(예: 6224 → 용의 종말을 쫓는 탑 (1)) · 받은 것은 exe 옆에 보관(인터넷이 끊겨도 씀)
+#   gui.py 는 St.scenes 를 먼저 보고 없으면 기본 이름(SCENES) → '장면 <번호>'
+SCENES_URL = 'https://azprguide.xyz/img/g/map/data.json'
+SCENES_PATH = os.path.join(HERE, 'promilia-tracker-scenes.json')
+
+
+def load_scenes():
+    def use(d):
+        names = {str(k): v for k, v in (d.get('cities') or {}).items() if v}
+        for m in (d.get('maps') or []) + (d.get('exMaps') or []):   # 지도 이름이 장면 이름보다 정확함(같은 이름 구분 (1)(2) 포함)
+            names[str(m['id'])] = m['name']
+        if names:
+            St.scenes = names
+        return names
+    try:
+        use(json.load(open(SCENES_PATH, encoding='utf-8')))
+    except Exception:
+        pass
+    for _ in range(3):
+        try:
+            import urllib.request
+            import tls   # 12-02: 인증서 목록(Windows + certifi) — 공용 tls.py
+            raw = tls.get(SCENES_URL, 20, 'PromiliaTracker')
+            d = json.loads(raw)
+            names = use(d)
+            if names:
+                json.dump({'cities': names}, open(SCENES_PATH, 'w', encoding='utf-8'), ensure_ascii=False)
+            diag.log('scenes', ok=True, n=len(names)); return
+        except Exception as e:
+            diag.log('scenes', ok=False, err=f'{type(e).__name__}: {e}'); time.sleep(10)
+
+
 def worker():
     while not St.quit:
         if not St.cfg.get('auto') and not St.reconnect.is_set():
@@ -402,24 +602,42 @@ def worker():
         St.reconnect.clear()
         pid = find_pid()
         if not pid:
-            St.game = 'off'; St.pos = None; setstate('nogame', '게임이 켜져 있지 않아요'); time.sleep(2); continue
+            St.game = 'off'; St.pos = None; setstate('nogame', '게임이 켜져 있지 않아요'); diag.once('game', 'game', found=False); time.sleep(2); continue
         try:
             p = Proc(pid)
         except PermissionError as e:
             St.game = 'denied'; St.error = f'게임 메모리를 읽을 수 없어요 (오류 {e}). 트래커를 관리자 권한으로 실행하세요.'
+            diag.once('game', 'game', found=True, open=False, err=str(e), admin=is_admin())
             setstate('denied', '관리자 권한이 필요해요'); time.sleep(4); continue
-        St.game = 'on'; St.error = ''
+        St.game = 'on'; St.error = ''; diag.once('game', 'game', found=True, open=True, admin=is_admin())
         stop = lambda: St.quit or not p.alive() or St.reconnect.is_set()
         misses = 0
+        noval = 0                                                         # 12-03 (2.3.6): 좌표 자리는 찾았는데 값이 한 번도 안 읽힌 채 끝난 횟수(연속)
+        NOVAL_MSG = '게임 화면을 기다리는 중이에요 (던전 · 컷신 · 로딩 화면 — 좌표가 아직 없어요)'
+        # 12-04 (2.3.8 · 사용자 제보 「지역을 넘어가거나 포탈을 타면(로딩 화면) 내 위치를 바로 못 가져옴」): 로딩 동안(장면 번호 0) 장면 번호 없이 좌표를 보내
+        #   사이트가 좌표로 지도를 짐작해 엉뚱한 지도로 갔다 오거나, 다시 붙을 때 장면 자리를 못 써(번호 0) 메모리 전체를 다시 훑느라 13~15초 늦었음
+        #   → 로딩 중(같은 장면 객체 · 번호 0)엔 좌표를 보내지 않고 기다렸다가, 새 장면 번호가 채워지는 즉시(0.25초마다 확인) 다시 보냄
+        sc = {'loading': False, 'since': None}                           # 이 게임 프로세스 동안 유지(다시 붙어도 이어짐)
+        LOAD_MSG = '장면을 옮기는 중이에요 (로딩 화면) — 새 장면에 들어가면 바로 이어서 보내요'
         while not stop():
-            St.pos = None; St.city = None; setstate('search', '캐릭터 좌표를 찾는 중…'); St.reacquire.clear()
+            # 12-03 (2.3.6 · 사용자 제보 「연결됨 → 찾는 중 → 연결됨 무한 반복」): 실측 로그 — 게임이 좌표 값을 주지 않는 화면(장면 679 를 나온 뒤 10분)에서
+            #   「자리 찾음(0.6초) → 연결됨 → 값 없음 0.64초 → 끊김 → 다시 찾기」가 1.3초마다 228번 반복(2.3.4 도 같음 · 다시 찾기가 빨라져 눈에 띔)
+            #   → 값이 실제로 읽히기 전에는 「연결됨」으로 바꾸지 않고, 값이 없는 동안은 같은 안내로 기다리며 다시 찾는 간격을 늘림
+            if St.reacquire.is_set():                                     # 사용자가 「다시 찾기」를 누름 → 기다림 횟수를 처음부터
+                noval = 0
+            St.pos = None; St.city = None; setstate('wait', NOVAL_MSG) if noval else setstate('search', '캐릭터 좌표를 찾는 중…'); St.reacquire.clear()
             t = time.time(); pl = find_player(p, stop); addrs = []; St.method = '실시간'; St.city_addrs = []
+            if pl and not pl.objs:                                        # 12-02: 클래스는 있는데 플레이어 객체가 아직 없음(접속 전 · 로그인 화면) → 잠깐 쉬고 다시
+                misses = 0
+                if not stop():
+                    setstate('wait', '게임에 들어가면 연결돼요 (로딩 · 로비 화면)'); time.sleep(2)
+                continue
             if pl:
                 misses = 0; St.city_addrs = pl.cities
                 waited = time.time()
                 while not stop() and not St.reacquire.is_set():            # 로딩 · 로비: 캐릭터가 생길 때까지 객체만 가볍게 지켜봄
                     stt, addrs = pl.state(p)
-                    if stt != 'wait' or time.time() - waited > 30:         # 30초가 지나도 그대로면 객체가 새로 만들어졌을 수 있어 다시 찾음
+                    if stt != 'wait' or time.time() - waited > 15:         # 15초(12-02: 30 → 15 · 다시 찾기가 빨라져서)가 지나도 그대로면 객체가 새로 만들어졌을 수 있어 다시 찾음
                         break
                     setstate('wait', '게임에 들어가면 연결돼요 (로딩 · 로비 화면)'); time.sleep(0.5)
                 if not addrs:
@@ -439,30 +657,128 @@ def worker():
                     addrs = find_by_motion(p, cand, stop)
             if not addrs:
                 if not stop():
+                    diag.log('locate', ok=False, method=St.method, sec=round(time.time() - t, 1), player=bool(pl), debug=St.debug)
                     setstate('search', '좌표를 찾지 못했어요. 잠시 후 다시 찾아요'); time.sleep(3)
                 continue
             A = np.array(addrs, np.uint64); bad = 0; chk = 0
-            setstate('lock', f'캐릭터 좌표 연결됨 ({St.method} · {time.time() - t:.1f}초)')
+            reused = False
+            if pl and not St.city_addrs:                                  # 12-02 (2.3.5): 지난번 장면 자리가 아직 살아 있으면 바로 씀(뒤에서 한 번 더 확인)
+                St.city_addrs = reuse_cities(p); reused = bool(St.city_addrs)
+            elif pl:
+                remember_cities(p, St.city_addrs, verified=True)          # 플레이어를 찾으면서 함께 찾은 자리(새로 훑은 것)
+            diag.log('locate', ok=True, method=St.method, sec=round(time.time() - t, 1), addrs=len(addrs), cities=len(St.city_addrs), reused=reused, debug=St.debug)
+            # 12-02 (2.3.5) 두 번째 좌표(캐릭터 몸 위치): 연결될 때 listenerPos 와 가까운 것만 씀 · 0.25초마다 주소를 다시 따라감
+            bd = {'a': None, 'lp': None, 'lp_at': time.time(), 'bv': None, 'bv_at': 0.0, 'on': False}
+            if pl:
+                a0 = pl.body_addr(p); v0 = p.reread(A)
+                if a0 and len(v0) and plausible(p.f3(a0)) and np.hypot(*(np.array(p.f3(a0))[[0, 2]] - np.nanmedian(v0, 0)[[0, 2]])) < BODY_NEAR:
+                    bd['a'] = a0
+                diag.log('body', ok=bool(bd['a']))
+            lock_msg = f'캐릭터 좌표 연결됨 ({St.method} · {time.time() - t:.1f}초)'; locked = False; bad_at = None
+            bad_max = min(2.0 * 2 ** noval, 30.0)                         # 값이 없을 때 이 자리를 지켜보는 시간: 처음 2초 · 연속으로 없으면 4 → 8 → 16 → 30초
+            if noval:
+                setstate('wait', NOVAL_MSG)
+            # 12-02 (2.3.4): 장면 번호를 못 읽는 동안(찾지 못함 · 장면이 바뀌어 예전 객체가 사라짐) 좌표는 계속 보내면서 뒤에서 장면 자리만 다시 찾음
+            #   처음 1.5초 기다린 뒤 · 못 찾으면 5 → 10 → 20 … 최대 60초 간격(메모리 전체를 자주 훑지 않게)
+            # 12-04 (2.3.8): 지난번 자리를 다시 쓴 것의 확인 훑기는 그 자리를 한 번 확인한 뒤로는 하지 않음(같은 객체가 계속 쓰임 · 장면 이동마다 13초씩 메모리를 훑었음)
+            cf = {'th': None, 'next': time.time() + 1.5, 'gap': 5.0, 'ok_at': time.time(), 'verify': reused and not _CITYMEM.get('verified')}
+            lock_end = threading.Event()
+
+            def city_job():
+                res = find_cities(p, lambda: stop() or lock_end.is_set() or St.reacquire.is_set())
+                if lock_end.is_set():
+                    return                                                 # 연결이 끝나 그만둔 것(실패로 기록하지 않음)
+                if res:
+                    St.city_addrs = res; cf['gap'] = 5.0; remember_cities(p, res, verified=True)
+                    diag.log('city_refind', ok=True, n=len(res))
+                else:
+                    cf['gap'] = min(cf['gap'] * 2, 60.0); diag.log('city_refind', ok=False, gap=cf['gap'])
+                cf['next'] = time.time() + cf['gap']
             while not stop() and not St.reacquire.is_set():
                 chk += 1
+                # 12-04 (2.3.8): 전체 다시 찾기(13~15초 · 메모리를 훑음)는 지난번 자리를 쓸 수 없을 때만 — 로딩 중(번호 0)엔 하지 않음(로딩을 느리게 하지 않게)
+                #   지난번 자리를 아는데 번호가 없으면 3초, 아예 모르면 1.5초 뒤 · 로딩이 25초 넘게 이어지면 객체가 바뀌었을 수 있어 찾음
+                scan_after = 25.0 if sc['loading'] else 3.0 if _CITYMEM.get('pid') == p.pid else 1.5
+                if St.city is not None and not cf['verify']:
+                    cf['ok_at'] = time.time()
+                elif pl and time.time() >= cf['next'] and (cf['verify'] or time.time() - cf['ok_at'] > scan_after) and not (cf['th'] and cf['th'].is_alive()):
+                    cf['verify'] = False                                   # 지난번 자리를 다시 쓴 경우: 뒤에서 한 번 새로 찾아 맞는지 확인(다르면 새 자리로)
+                    cf['next'] = float('inf'); cf['th'] = threading.Thread(target=city_job, daemon=True); cf['th'].start()
                 if pl and chk % 15 == 0:                                   # 0.25초마다: 아직 캐릭터를 조종 중인지 (로비 · 로딩으로 가면 다시 기다림)
                     stt, now = pl.state(p)
                     if stt != 'ok':
+                        diag.log('lost', why='캐릭터 조종 끝남(로비 · 로딩)' if stt == 'wait' else '객체가 사라짐', city=St.city)
                         break
                     A = np.array(now, np.uint64)
+                    if bd['a']:                                            # 주소가 바뀌었으면 listenerPos 와 가까울 때만 새 주소로
+                        na = pl.body_addr(p)
+                        if na and na != bd['a'] and bd['lp'] is not None and np.hypot(*(np.array(p.f3(na))[[0, 2]] - bd['lp'][[0, 2]])) < BODY_NEAR:
+                            bd['a'] = na
+                if pl and chk % 15 == 1 and St.city is None:              # 12-04 (2.3.8): 장면 번호가 없는 동안 0.25초마다(연결 첫 순간 포함) 지난번 자리를 가볍게 봄
+                    good, loading = city_probe(p)                          #   (예전엔 붙는 순간 한 번만 봐서, 그때 로딩 중(0)이면 전체 다시 찾기 13~15초를 기다렸음)
+                    if good and sorted(good) != sorted(St.city_addrs):
+                        St.city_addrs = good; diag.log('city_reuse', n=len(good))
+                    if loading and not sc['loading']:
+                        sc['since'] = time.time(); diag.log('scene_load', start=True, city=St.city)
+                    sc['loading'] = loading
                 v = p.reread(A)
                 ok = np.all(np.isfinite(v), 1) & (v[:, 0] > XMIN) & (v[:, 0] < XMAX) & (v[:, 2] > XMIN) & (v[:, 2] < XMAX) & ((np.abs(v[:, 0]) > 0.01) | (np.abs(v[:, 2]) > 0.01))
                 if ok.any():
-                    med = np.median(v[ok], 0); St.pos = tuple(float(x) for x in med); St.since = time.time(); bad = 0
+                    med = np.median(v[ok], 0); nowt = time.time()
+                    # 12-02 (2.3.5): listenerPos 가 멈췄는데(마지막 변화 뒤) 몸 위치만 움직여 5m 넘게 벌어지면 몸 위치를 보냄
+                    #   (날아다니는 탈것에서 listenerPos 가 20초 넘게 멈춘 일 · 사이트 지도가 안 따라감) · 둘이 다시 가까워지면 listenerPos 로
+                    use = med
+                    bv = np.array(p.f3(bd['a']), np.float32) if bd['a'] and plausible(p.f3(bd['a'])) else None
+                    if bd['lp'] is None or np.any(np.abs(med - bd['lp']) > 0.01):
+                        bd['lp'] = med.copy(); bd['lp_at'] = nowt
+                        bd['off'] = (bv - med) if bv is not None and np.hypot(*(bv - med)[[0, 2]]) < BODY_NEAR else None   # 몸 위치 − listenerPos (보통 1~2m)
+                        bd['b0'] = bv
+                    if bv is not None and bd.get('off') is not None and bd.get('b0') is not None:
+                        # listenerPos 가 0.5초 넘게 그대로인데 몸 위치가 그때 자리에서 2m 넘게 움직였으면 → 몸 위치 − 그때 차이를 보냄(점이 튀지 않게)
+                        moved = float(np.hypot(*(bv - bd['b0'])[[0, 2]]))
+                        on = bd['on'] or (nowt - bd['lp_at'] > 0.5 and moved > 2.0)
+                        if on != bd['on']:
+                            bd['on'] = on; diag.log('body', on=on, moved=round(moved, 1), still=round(nowt - bd['lp_at'], 1))
+                        if on:
+                            use = bv - bd['off']
+                    elif bd['on']:
+                        bd['on'] = False; diag.log('body', on=False, why='몸 위치 없음')
+                    if bd['on'] and nowt - bd['lp_at'] < 0.05:             # listenerPos 가 다시 움직이면 원래대로
+                        bd['on'] = False; diag.log('body', on=False, why='listenerPos 다시 움직임')
+                        use = med
+                    St.pos = tuple(float(x) for x in use); St.since = nowt; bad = 0; bad_at = None
+                    if not locked:                                         # 값이 실제로 읽힌 뒤에야 「연결됨」(아래에서 상태를 정함)
+                        locked = True
+                        if noval:
+                            diag.log('value', ok=True, after=noval)
+                        noval = 0; bad_max = 2.0
                     if St.city_addrs:
-                        cs = [struct.unpack('<i', b)[0] for b in (p.read(a, 4) for a in St.city_addrs) if len(b) == 4]
-                        cs = [c for c in cs if 100 <= c < 100000]
+                        raw = [struct.unpack('<i', b)[0] for b in (p.read(a, 4) for a in St.city_addrs) if len(b) == 4]
+                        cs = [c for c in raw if 100 <= c < 100000]
                         St.city = max(set(cs), key=cs.count) if cs else None
+                        if not cs and 0 in raw and not sc['loading']:      # 12-04: 번호가 0 으로 비워지는 순간 바로 「로딩 중」(0.25초 확인을 기다리지 않음)
+                            sc['loading'] = True; sc['since'] = nowt; diag.log('scene_load', start=True, city=None)
+                        diag.once('city', 'city', city=St.city)
+                    else:
+                        St.city = None                                     # 장면 자리를 아직 못 찾음 → 위에서 뒤에서 다시 찾음
+                    # 12-04 (2.3.8): 로딩 중(장면 번호 0)이면 좌표를 보내지 않고 「장면을 옮기는 중」— 사이트가 장면 번호 없는 좌표로 지도를 짐작하지 않게
+                    #   새 장면 번호가 읽히는 즉시 「연결됨」으로 돌아감 · 25초 넘게 이어지면(드문 경우) 예전처럼 장면 번호 없이 보냄
+                    if St.city is not None and sc['loading']:
+                        sc['loading'] = False; diag.log('scene_load', city=St.city, sec=round(nowt - sc['since'], 1))
+                    hold = St.city is None and sc['loading'] and nowt - sc['since'] < 25.0
+                    want = ('wait', LOAD_MSG) if hold else ('lock', lock_msg)
+                    if (St.state, St.msg) != want:
+                        setstate(*want)
                 else:
-                    bad += 1
-                    if bad > 40:                                           # 2초 넘게 값이 없음 → 다시 찾기
+                    bad += 1; bad_at = bad_at or time.time()
+                    if time.time() - bad_at > bad_max:                     # 값이 없음(처음 2초 · 12-03: 횟수 40번 = 0.64초였던 것을 시간으로) → 다시 찾기
+                        if locked or noval == 0:
+                            diag.log('lost', why='좌표 값이 2초 넘게 없음', city=St.city, raw=[None if not np.isfinite(x) else round(float(x), 2) for x in np.asarray(v, np.float64).ravel()[:3]])
+                        noval = noval + 1 if not locked else 1
+                        St.pos = None
                         break
                 time.sleep(0.016)                                         # 약 60회/초
+            lock_end.set()                                                # 뒤에서 장면을 찾던 것은 그만(다음 연결이 새로 찾음)
         p.close(); St.game = 'off'; St.pos = None
 
 
@@ -489,16 +805,29 @@ async def read_frame(r):
     return op, bytes(data)
 
 
+def pos_msg():
+    """지도에 보내는 위치 메시지 (이 PC 의 지도 연결 · 다른 기기 연결 공용)"""
+    msg = {'t': 'pos', 'app': 'promilia-tracker', 'v': 1, 'state': St.state, 'msg': St.msg}
+    if GHM:
+        msg['gacha'] = St.gacha_count
+    if St.state == 'lock' and St.pos and time.time() - St.since < 2:
+        msg.update(x=round(St.pos[0], 2), y=round(St.pos[1], 2), z=round(St.pos[2], 2))
+        if St.city:
+            msg['scene'] = St.city                              # 지금 장면(지역) 번호
+    return json.dumps(msg, ensure_ascii=False)
+
+
 async def client(r, w):
     counted = False
     try:
         req = (await r.readuntil(b'\r\n\r\n')).decode('latin-1')
         hdr = {k.strip().lower(): v.strip() for k, v in (l.split(':', 1) for l in req.split('\r\n')[1:] if ':' in l)}
         if hdr.get('origin') not in ORIGINS or 'sec-websocket-key' not in hdr:
+            diag.log('ws', ok=False, origin=hdr.get('origin', '')[:80], reason='허용 안 된 사이트' if hdr.get('origin') not in ORIGINS else '웹소켓 아님')
             w.write(b'HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n'); await w.drain(); w.close(); return
         acc = base64.b64encode(hashlib.sha1((hdr['sec-websocket-key'] + GUID).encode()).digest()).decode()
         w.write(f'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {acc}\r\n\r\n'.encode())
-        await w.drain(); St.clients += 1; counted = True
+        await w.drain(); St.clients += 1; counted = True; diag.log('ws', ok=True, origin=hdr.get('origin'), clients=St.clients)
 
         async def rx():
             while True:
@@ -516,14 +845,7 @@ async def client(r, w):
                         w.write(frame(rep)); await w.drain()
         task = asyncio.create_task(rx()); last = None
         while not task.done() and not St.quit:
-            msg = {'t': 'pos', 'app': 'promilia-tracker', 'v': 1, 'state': St.state, 'msg': St.msg}
-            if GHM:
-                msg['gacha'] = St.gacha_count
-            if St.state == 'lock' and St.pos and time.time() - St.since < 2:
-                msg.update(x=round(St.pos[0], 2), y=round(St.pos[1], 2), z=round(St.pos[2], 2))
-                if St.city:
-                    msg['scene'] = St.city                              # 지금 장면(지역) 번호
-            s = json.dumps(msg, ensure_ascii=False)
+            s = pos_msg()
             if s != last:
                 w.write(frame(s)); await w.drain(); last = s
             await asyncio.sleep(0.033)                                     # 약 30회/초로 보냄
@@ -540,15 +862,10 @@ async def client(r, w):
 
 def server_thread():
     async def run():
-        # 업데이트 직후(--updated)에는 예전 트래커가 포트를 놓을 때까지 잠깐 다시 시도
-        tries = 20 if '--updated' in sys.argv else 1
-        for i in range(tries):
-            try:
-                srv = await asyncio.start_server(client, '127.0.0.1', PORT); break
-            except OSError as e:
-                if i < tries - 1:
-                    await asyncio.sleep(0.5); continue
-                St.server = 'error'; St.error = f'웹소켓 포트 {PORT} 를 열 수 없어요 (이미 트래커가 켜져 있는지 확인): {e}'; return
+        try:
+            srv = await asyncio.start_server(client, '127.0.0.1', PORT)
+        except OSError as e:
+            St.server = 'error'; St.error = f'웹소켓 포트 {PORT} 를 열 수 없어요 (이미 트래커가 켜져 있는지 확인): {e}'; diag.log('server', ok=False, port=PORT, err=str(e)); return
         St.server = 'on'
         async with srv:
             while not St.quit:
@@ -563,15 +880,8 @@ def single_instance():
     """트래커는 하나만 (11-26): 이미 켜져 있으면 안내하고 끝냄 — 둘이 켜지면 뒤에 켠 쪽이 웹소켓 포트를 못 열어 '서버 오류'가 남"""
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     k.CreateMutexW.restype = W.HANDLE; k.CreateMutexW.argtypes = [ctypes.c_void_p, W.BOOL, W.LPCWSTR]
-    k.CloseHandle.argtypes = [W.HANDLE]
-    for i in range(30 if '--updated' in sys.argv else 1):          # 업데이트 직후: 예전 트래커가 닫힐 때까지 최대 15초 기다림
-        h = k.CreateMutexW(None, False, 'Local\\PromiliaMapsTracker')
-        err = ctypes.get_last_error()
-        if not ((h and err == 183) or (not h and err == 5)):
-            break
-        if h:
-            k.CloseHandle(h)
-        time.sleep(0.5)
+    h = k.CreateMutexW(None, False, 'Local\\PromiliaMapsTracker')
+    err = ctypes.get_last_error()
     if (h and err == 183) or (not h and err == 5):                 # 이미 있음 · (권한이 다른 쪽이 만든 것) 접근 거부
         ctypes.windll.user32.MessageBoxW(None, '프로밀리아 맵스 트래커가 이미 켜져 있어요.\n작업 표시줄에서 열려 있는 트래커를 사용해 주세요.', APP, 0x40)
         return None
@@ -585,6 +895,7 @@ def main():
         if not St.mutex:
             return
     load_cfg()
+    diag.init(St.cfg, HERE, VER, 'mem')                              # 진단 로그 (동의했을 때만 · exe 옆 promilia-tracker-diag.log)
     try:                                                             # 관측 기록 모으기 (부가 기능)
         import gacha_history as GHM
         GHM.start(sys.modules[__name__], St)
@@ -592,6 +903,9 @@ def main():
         GHM = None; St.debug = f'관측 기록 기능을 켜지 못했어요: {e}'
     threading.Thread(target=server_thread, daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=load_scenes, daemon=True).start()         # 2.3.1: 장면 이름표 (사이트 지도 자료)
+    import relay                                                  # 다른 기기 연결 (2.3.0 · 공용 relay.py · 켜 두었을 때만 사이트 서버에 붙음)
+    relay.start(St, pos_msg, VER, diag.log)
     if '--nogui' in sys.argv:
         try:
             while True:
@@ -600,25 +914,16 @@ def main():
             St.quit = True
     else:
         import gui, updater
-        upd = updater.Updater(St, St.cfg.get('repo') or REPO, VER, APP)
-        upd.cleanup()
-        if St.cfg.get('autoupdate', True):
-            upd.check(quiet=True)                                    # 켤 때 한 번 조용히 확인 (실패해도 알리지 않음)
+        upd = updater.Updater(St, St.cfg.get('repo') or REPO, VER, APP, prefix=TAG_PREFIX, auto=lambda: St.cfg.get('autoupdate', True))
+        upd.start_auto()                                             # 켤 때 + 켜 둔 동안 6시간마다 조용히 확인 (실패해도 알리지 않음 · 설정에서 끌 수 있음)
 
-        def release_mutex():
-            if getattr(St, 'mutex', None):
-                ctypes.WinDLL('kernel32').CloseHandle(W.HANDLE(St.mutex)); St.mutex = None
-
-        def restart(exe):                                            # 새 exe 로 바꿔 끼운 뒤: 웹소켓 · 읽기를 멈추고 새 트래커 실행 → 이 창 닫기
-            St.quit = True; time.sleep(0.6)
-            try:
-                updater.relaunch(exe, release_mutex)
-            except Exception:                                        # 새 트래커를 못 띄웠으면 안내 (파일은 이미 새 버전)
-                ctypes.windll.user32.MessageBoxW(None, '새 버전으로 바꿨어요. 트래커를 다시 실행해 주세요.', APP, 0x40)
-            St.restart = True
         ico = os.path.join(getattr(sys, '_MEIPASS', HERE), 'assets', 'tracker.ico')
-        gui.App(St, save_cfg, {'app': APP, 'ver': VER, 'port': PORT, 'map': MAP_URL, 'ico': ico, 'admin': is_admin,
-                               'upd': upd, 'restart': restart, 'frozen': updater.FROZEN}).run()
+        gui.App(St, save_cfg, {'app': APP, 'ver': VER, 'port': PORT, 'map': MAP_URL, 'ico': ico, 'admin': is_admin, 'diag': diag,
+                               'admin_msg': '관리자 권한으로 실행되지 않았어요. 게임 메모리를 읽으려면 관리자 권한이 필요해요.',
+                               'upd': upd, 'repo_url': upd.repo_page(), 'remote': {'new_code': relay.new_code},
+                               'toggles': [('auto', '게임 자동 연결 (켜져 있으면 알아서 연결)'), ('motion', '못 찾으면 움직임으로 찾기 (캐릭터를 달려야 함)')],
+                               'gacha_hint': '게임에서 관측 기록 화면을 열면 모여요',
+                               'info': f'웹소켓 ws://127.0.0.1:{PORT} · 연결 허용: azprguide.xyz · azur-promilia.pages.dev\n게임 메모리는 읽기만 해요 (쓰기 · 주입 · 보안 우회 없음)\n다른 기기 연결: 켜 둔 동안만 위치를 사이트 서버(azprguide.xyz)를 거쳐 코드로 연결한 기기에 전달해요 (저장하지 않음)'}).run()
 
 
 if __name__ == '__main__':

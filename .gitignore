@@ -12,3 +12,6 @@ research/
 promilia-gacha-history.json
 *.old
 *.new
+
+# 진단 로그 (사용자 PC 에만 · 공개하지 않음)
+promilia-tracker-diag.log*
