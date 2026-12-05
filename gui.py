@@ -7,7 +7,7 @@
 글꼴: Pretendard(11-28 사용자 지시 · 가변 글꼴 Pretendard Variable) — exe 안 assets/PretendardVariable.ttf 를 이 프로그램 안에서만 불러옴(설치하지 않음 · Windows 10 에서도 같은 글꼴 · SIL OFL 1.1 · assets/OFL.txt) → 그래도 없으면 맑은 고딕
 아이콘: 선으로 그린 벡터 아이콘(연결 · 다시 찾기 · 종료 · 지도 · 위치) — 그림 파일 없이 캔버스에 그림
 """
-import math, os, subprocess, sys, time, webbrowser
+import math, os, re, subprocess, sys, time, webbrowser
 import tkinter as tk
 import tkinter.font as tkfont
 
@@ -243,7 +243,7 @@ class App:
         self.tray = Tray(meta['app'], meta.get('ico', '')); self.in_tray = False
         self.root.bind('<Unmap>', self.on_unmap); self.seen = False
         self.root.bind('<Map>', lambda e: setattr(self, 'seen', True) if e.widget is self.root and self.root.state() == 'normal' else None)
-        self.sig = None; self.tick()
+        self.sig = None; self.t0 = time.time(); self.udlg = None; self.upd_asked = False; self.tick()
 
     def on_unmap(self, e):
         # 창이 한 번은 보통 크기로 보인 뒤에만 (Windows 가 처음부터 최소화로 띄우면 트레이로 숨지 않고 작업 표시줄에 둠)
@@ -386,6 +386,10 @@ class App:
         self.button('reacq', x1 + 26 + bw, by, x1 + 26 + 2 * bw, by + 40, '다시 찾기', 'refresh')
         self.button('quit', x1 + 34 + 2 * bw, by, x2 - 18, by + 40, '종료', 'power', 'danger')
         y += 196
+        if self.meta.get('updated') and time.time() - self.t0 < 120:   # 2.4.2: 방금 트래커 안에서 업데이트하고 다시 켜짐
+            rrect(cv, P(x1), P(y), P(x2), P(y + 40), P(R), fill=C['grn_bg'], outline='')
+            cv.create_text(P(x1 + 18), P(y + 20), text=f"v{self.meta['ver']} 으로 업데이트했어요", anchor='w', fill=C['grn'], font=self.font(13, True))
+            y += 52
         # 새 버전 안내 카드 (updater.py) — 새 버전이 있을 때만 · 업데이트는 사용자가 릴리스 페이지에서 직접 받음(강제 업데이트 없음) · 「나중에」로 이번 실행 동안 숨김
         U = getattr(S, 'upd', None) or {}; up = self.meta.get('upd')
         if up and U.get('state') == 'avail' and not U.get('hide'):
@@ -398,7 +402,7 @@ class App:
             t = cv.create_text(P(x1 + 18), P(y + 44), text=note, anchor='nw', fill=C['tx2'], font=self.font(12), width=P(x2 - x1 - 36))
             by = cv.bbox(t)[3] / self.k + 10
             hw = (x2 - x1 - 36 - 8) * 0.68
-            self.button('upd_page', x1 + 18, by, x1 + 18 + hw, by + 34, '다운로드 페이지 열기', 'down', 'gold')
+            self.button('upd_page', x1 + 18, by, x1 + 18 + hw, by + 34, '업데이트', 'down', 'gold')   # 2.4.2: 트래커 안에서 업데이트 창
             self.button('upd_later', x1 + 26 + hw, by, x2 - 18, by + 34, '나중에', 'refresh', 'dark')
             y = by + 34 + 16
             cv.delete(rid); rid = rrect(cv, P(x1), P(top), P(x2), P(y), P(R), fill=C['card'], outline=C['gold2']); cv.tag_lower(rid)
@@ -561,9 +565,7 @@ class App:
         elif k == 'upd_chk' and self.meta.get('upd'):
             self.meta['upd'].check()
         elif k == 'upd_page' and self.meta.get('upd'):
-            u = self.meta['upd'].page()
-            if u:
-                webbrowser.open(u)
+            return self.upd_dialog()
         elif k == 'upd_later':
             S.upd['hide'] = True
         elif k in ('dg_yes', 'dg_no'):
@@ -594,6 +596,114 @@ class App:
         except Exception as e:
             self.St.gacha_status = f'관측 기록을 지우지 못했어요: {type(e).__name__}'
         self.draw()
+
+    # ---------- 2.4.2 업데이트 창 ----------
+    def md_insert(self, tw, body):
+        """GitHub 릴리스 본문(마크다운)을 글 상자에 — 제목 · 목록 · 굵게 · 코드 · 링크(누르면 열림) · 표(구분 줄 빼고 칸을 · 로)"""
+        n = [0]
+
+        def inline(s, base=()):
+            for part in re.split(r'(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))', s):
+                if not part:
+                    continue
+                if part.startswith('**') and part.endswith('**') and len(part) > 4:
+                    tw.insert('end', part[2:-2], base + ('b',))
+                elif part.startswith('`') and part.endswith('`') and len(part) > 2:
+                    tw.insert('end', part[1:-1], base + ('code',))
+                elif part.startswith('[') and '](' in part:
+                    txt, url = part[1:].split('](', 1); url = url[:-1]; n[0] += 1; tg = f'lnk{n[0]}'
+                    tw.insert('end', txt, base + ('lnk', tg)); tw.tag_bind(tg, '<Button-1>', lambda e, u=url: webbrowser.open(u))
+                else:
+                    tw.insert('end', part, base)
+        for raw in (body or '새 버전 안내 글이 없어요.').split('\n'):
+            s = raw.rstrip()
+            if re.match(r'^\s*\|?\s*:?-{3,}', s) and '|' in s:
+                continue
+            m = re.match(r'^(#{1,6})\s+(.*)', s)
+            if m:
+                tw.insert('end', '\n' if tw.index('end-1c') != '1.0' else '', ()); inline(m.group(2), ('h2' if len(m.group(1)) <= 2 else 'h3',)); tw.insert('end', '\n')
+            elif s.startswith('|'):
+                inline('   ·   '.join(c.strip() for c in s.strip().strip('|').split('|')), ('tbl',)); tw.insert('end', '\n')
+            elif re.match(r'^\s*[-*+]\s+', s):
+                tw.insert('end', '•  ', ('li',)); inline(re.sub(r'^\s*[-*+]\s+', '', s), ('li',)); tw.insert('end', '\n')
+            elif re.match(r'^\s*\d+\.\s+', s):
+                inline(s.strip(), ('li',)); tw.insert('end', '\n')
+            else:
+                inline(s); tw.insert('end', '\n')
+
+    def upd_dialog(self):
+        """새 버전 창: 릴리스 본문 그대로 + 「업데이트」(받아서 바꿔 끼우고 다시 켬) · 「그대로 사용」(이번 실행 동안 안내 숨김)"""
+        up = self.meta.get('upd'); U = self.St.upd
+        if not up or U.get('state') != 'avail':
+            return
+        if self.udlg is not None and self.udlg.winfo_exists():
+            self.udlg.deiconify(); self.udlg.lift(); return
+        if self.in_tray:
+            self.show_win()
+        P = self.px; d = tk.Toplevel(self.root); self.udlg = d
+        d.title(f"새 버전 v{U.get('ver')}"); d.configure(bg=C['bg']); d.resizable(False, False); d.transient(self.root)
+        try:
+            d.iconbitmap(self.meta.get('ico', ''))
+        except Exception:
+            pass
+        tk.Label(d, text=f"새 버전 v{U.get('ver')} 이 나왔어요", bg=C['bg'], fg=C['tx'], font=self.font(18, True), anchor='w').pack(fill='x', padx=P(22), pady=(P(18), P(2)))
+        tk.Label(d, text=f"지금 v{self.meta['ver']}  ·  바뀐 점 (GitHub 릴리스)", bg=C['bg'], fg=C['gold'], font=self.font(12, True), anchor='w').pack(fill='x', padx=P(22), pady=(0, P(10)))
+        box = tk.Frame(d, bg=C['card'], highlightthickness=1, highlightbackground=C['line']); box.pack(fill='both', padx=P(22))
+        sb = tk.Scrollbar(box, orient='vertical')
+        tw = tk.Text(box, width=58, height=20, wrap='word', bg=C['card'], fg=C['tx'], insertbackground=C['tx'], relief='flat', bd=0, padx=P(14), pady=P(12),
+                     font=self.font(12), spacing1=P(2), spacing3=P(3), cursor='arrow', yscrollcommand=sb.set)
+        sb.config(command=tw.yview); sb.pack(side='right', fill='y'); tw.pack(side='left', fill='both', expand=True)
+        tw.tag_configure('h2', font=self.font(15, True), foreground=C['gold'], spacing1=P(8), spacing3=P(4))
+        tw.tag_configure('h3', font=self.font(13, True), foreground=C['tx'], spacing1=P(6))
+        tw.tag_configure('b', font=self.font(12, True), foreground='#ffffff')
+        tw.tag_configure('code', font=self.font(11, False, True), foreground='#f2d79a', background=C['card2'])
+        tw.tag_configure('li', lmargin1=P(6), lmargin2=P(22))
+        tw.tag_configure('tbl', font=self.font(11), foreground=C['tx2'])
+        tw.tag_configure('lnk', foreground='#7cc4ff', underline=True)
+        tw.tag_bind('lnk', '<Enter>', lambda e: tw.config(cursor='hand2')); tw.tag_bind('lnk', '<Leave>', lambda e: tw.config(cursor='arrow'))
+        self.md_insert(tw, U.get('body') or U.get('notes')); tw.config(state='disabled')
+        tw.bind('<MouseWheel>', lambda e: (tw.yview_scroll(int(-e.delta / 120), 'units'), 'break')[1])
+        st = tk.Label(d, text='' if up.can_install() else '이 실행 파일에서는 바로 바꿀 수 없어 다운로드 페이지를 열어요.', bg=C['bg'], fg=C['tx2'], font=self.font(12), anchor='w', justify='left', wraplength=P(520))
+        st.pack(fill='x', padx=P(22), pady=(P(10), 0))
+        row = tk.Frame(d, bg=C['bg']); row.pack(fill='x', padx=P(22), pady=(P(10), P(18)))
+        mk = lambda text, bg, fg, hb, cmd: tk.Button(row, text=text, command=cmd, bg=bg, fg=fg, activebackground=hb, activeforeground=fg, relief='flat', bd=0,
+                                                     font=self.font(14, True), padx=P(18), pady=P(8), cursor='hand2', disabledforeground=C['tx3'])
+        def keep():
+            if U.get('dl') == 'run':
+                return
+            U['hide'] = True; d.destroy(); self.udlg = None; self.draw()
+        def poll():
+            if not d.winfo_exists():
+                return
+            st.config(text=U.get('msg') or '', fg=C['red'] if U.get('dl') == 'err' else C['tx2'])
+            if U.get('dl') == 'run':
+                d.after(150, poll)
+            elif U.get('dl') == 'ok':
+                d.after(500, self.quit)
+            else:
+                b_up.config(state='normal', text='다시 시도'); b_keep.config(state='normal')
+                b_pg.pack(side='left', padx=(P(8), 0))
+        def go():
+            if not up.can_install():
+                u = up.page()
+                if u:
+                    webbrowser.open(u)
+                return keep()
+            b_up.config(state='disabled'); b_keep.config(state='disabled'); b_pg.pack_forget()
+            up.install(lambda ok, m: None); d.after(150, poll)
+        b_up = mk('업데이트', C['gold'], C['gold_tx'], '#e6c27a', go); b_up.pack(side='right')
+        b_keep = mk('그대로 사용', C['card2'], C['tx'], C['line'], keep); b_keep.pack(side='right', padx=(0, P(8)))
+        b_pg = mk('다운로드 페이지', C['card2'], C['tx2'], C['line'], lambda: webbrowser.open(up.page()))
+        d.protocol('WM_DELETE_WINDOW', keep)
+        d.update_idletasks()
+        rx, ry, rw, rh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
+        w, h = d.winfo_reqwidth(), d.winfo_reqheight()
+        x = max(0, rx + (rw - w) // 2); y = max(0, min(ry + 40, d.winfo_screenheight() - h - 60))
+        d.geometry(f'+{x}+{y}'); d.lift(); d.focus_force()
+        try:
+            d.grab_set()
+        except Exception:
+            pass
 
     def check_game(self):
         """게임을 끄면 트래커도 종료 (2.4.1): 게임이 켜진 걸 한 번이라도 본 뒤 게임(창 · 프로그램)이 5초 넘게 없으면 끔 · 고급 설정에서 끌 수 있음"""
@@ -626,7 +736,7 @@ class App:
         U = getattr(S, 'upd', None) or {}
         sig = (S.game, S.server, S.state, S.msg, S.clients, S.error, S.city, S.debug, S.gacha_count, S.gacha_status, tuple(round(v, 2) for v in S.pos) if live else None, self.hover, self.adv,
                U.get('state'), U.get('msg'), U.get('hide'), S.cfg.get('diag'), S.cfg.get('diag_ver'), self.note,
-               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'), S.cfg.get('autoquit'))
+               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'), S.cfg.get('autoquit'), bool(self.meta.get('updated')) and time.time() - self.t0 < 120)
         while self.tray.ev:                                                  # 트레이 아이콘에서 누른 것 (다른 스레드 → 여기서 처리)
             ev = self.tray.ev.pop(0)
             if ev == 'show':
@@ -637,6 +747,8 @@ class App:
         self.tray.set_tip(f"{self.meta['app']} v{self.meta['ver']}" + (f'\n{S.msg}' if S.msg else (f'\n{st}' if st else '')))
         if sig != self.sig:
             self.sig = sig; self.draw()
+        if U.get('state') == 'avail' and U.get('first') and not self.upd_asked and not self.consent_pending():   # 2.4.2: 켤 때 새 버전 → 창
+            self.upd_asked = True; self.root.after(400, self.upd_dialog)
         # 새 버전이 처음 확인되면 작업 표시줄 아이콘을 깜빡여 알림 (창을 내려 둔 경우 · 11-27)
         if U.get('state') == 'avail' and U.get('ver') and U.get('ver') != getattr(self, 'flashed', None):
             self.flashed = U.get('ver')
