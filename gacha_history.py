@@ -234,6 +234,19 @@ def on_message(data):
     return None
 
 
+def clear():
+    """관측 기록 삭제하기 (2.4.1 · 12-05 사용자 지시): 이 PC 의 기록 파일을 지우고 처음부터 다시 모음 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것을 막으려고"""
+    with GH.lock:
+        GH.records = {}; GH.count = 0; GH.last_new = 0
+        GH.status = '관측 기록을 모두 지웠어요 — 게임에서 기록 화면을 열면 다시 모아요'
+        for p in (GH.path, GH.path + '.tmp'):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    _sync()
+
+
 def info():
     return {'count': GH.count, 'status': GH.status}
 

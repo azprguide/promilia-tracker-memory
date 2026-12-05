@@ -63,6 +63,11 @@ def icon(cv, kind, cx, cy, s, col, tag):
     elif kind == 'tablet':                    # 다른 기기 연결 (태블릿 · 11-28)
         rrect(cv, cx - h * .62, cy - h * .92, cx + h * .62, cy + h * .92, h * .2, fill='', outline=col, width=w, tags=tag)
         cv.create_line(cx - h * .18, cy + h * .62, cx + h * .18, cy + h * .62, **kw)
+    elif kind == 'trash':                     # 관측 기록 삭제 (12-05 · 2.4.1)
+        cv.create_line(cx - h * .85, cy - h * .55, cx + h * .85, cy - h * .55, **kw)
+        cv.create_line(cx - h * .3, cy - h * .55, cx - h * .2, cy - h * .9, cx + h * .2, cy - h * .9, cx + h * .3, cy - h * .55, **kw)
+        cv.create_line(cx - h * .62, cy - h * .55, cx - h * .48, cy + h * .9, cx + h * .48, cy + h * .9, cx + h * .62, cy - h * .55, **kw)
+        cv.create_line(cx - h * .18, cy - h * .2, cx - h * .14, cy + h * .55, **kw); cv.create_line(cx + h * .18, cy - h * .2, cx + h * .14, cy + h * .55, **kw)
     elif kind == 'star':                      # 로고 ✦
         k = h; pts = []
         for i in range(8):
@@ -446,12 +451,14 @@ class App:
             y += 14
         lite = self.meta.get('lite')                     # 트래커 2: 관측 기록 기능 없음 — 카드를 그리지 않음
         if not lite:
-            rrect(cv, P(x1), P(y), P(x2), P(y + 124), P(R), fill=C['card'], outline=C['line'])
+            rrect(cv, P(x1), P(y), P(x2), P(y + (168 if self.meta.get('gacha_clear') else 124)), P(R), fill=C['card'], outline=C['line'])
             icon(cv, 'star', P(x1 + 30), P(y + 28), P(18), C['gold'] if S.gacha_count else C['tx3'], 'gstar')
             cv.create_text(P(x1 + 48), P(y + 28), text=f'관측 기록 {S.gacha_count:,}건', anchor='w', fill=C['tx'], font=self.font(16, True))
             cv.create_text(P(x1 + 18), P(y + 56), text=S.gacha_status or self.meta.get('gacha_hint') or '게임에서 관측 → 확률 설명 → 기록 화면을 열고 쪽을 넘기면 모여요', anchor='w', fill=C['tx2'], font=self.font(12), width=P(x2 - x1 - 36))
             self.button('gacha', x1 + 18, y + 72, x2 - 18, y + 110, '나의 관측 결산 열기', 'map', 'dark')
-        y += 0 if lite else 138
+            if self.meta.get('gacha_clear'):           # 12-05 (2.4.1 · 사용자 지시): 이 PC 의 관측 기록 파일을 지움 — 잘못 읽힌 기록을 처음부터 다시 모을 때
+                self.button('gacha_del', x1 + 18, y + 118, x2 - 18, y + 154, '관측 기록 삭제하기', 'trash', 'danger')
+        y += 0 if lite else (182 if self.meta.get('gacha_clear') else 138)
         # GitHub 저장소 (11-27): 새 버전 · 사용 방법 · 소스 — 고급 설정 바로 위
         if self.meta.get('repo_url'):
             self.button('gh', x1, y, x2, y + 44, 'GitHub 열기 (새 버전 · 사용 방법)', 'gh', 'dark')
@@ -474,6 +481,8 @@ class App:
             for key, label in self.meta.get('toggles') or [('auto', '게임 창 자동 찾기')]:
                 self.toggle(key, x1 + 18, y, label, S.cfg.get(key, True)); y += 34
             self.toggle('tray', x1 + 18, y, '최소화하면 트레이로 보내기 (알림 영역 아이콘)', S.cfg.get('tray', True)); y += 34   # 12-05
+            if self.meta.get('game_alive'):               # 12-05 (2.4.1 · 사용자 지시): 게임을 끄면 트래커도 끔
+                self.toggle('autoquit', x1 + 18, y, '게임을 끄면 트래커도 자동 종료', S.cfg.get('autoquit', True)); y += 34
             up = self.meta.get('upd')
             if up:                                        # 새 버전 확인
                 self.toggle('autoupdate', x1 + 18, y, '켤 때 · 켜 둔 동안 새 버전 확인 (GitHub 릴리스)', S.cfg.get('autoupdate', True)); y += 34
@@ -529,11 +538,13 @@ class App:
             webbrowser.open(self.meta['map'])
         elif k == 'gacha':
             webbrowser.open(self.meta['map'].rsplit('/', 1)[0] + '/gacha-record')
+        elif k == 'gacha_del' and self.meta.get('gacha_clear'):
+            return self.gacha_delete()
         elif k == 'gh' and self.meta.get('repo_url'):
             webbrowser.open(self.meta['repo_url'])
         elif k == 'adv':
             self.adv = not self.adv
-        elif k in ('auto', 'motion', 'autoupdate', 'tray') or k in [t[0] for t in (self.meta.get('toggles') or [])]:   # 11-28: meta 의 토글(인식 통계 등)도 눌리게
+        elif k in ('auto', 'motion', 'autoupdate', 'tray', 'autoquit') or k in [t[0] for t in (self.meta.get('toggles') or [])]:   # 11-28: meta 의 토글(인식 통계 등)도 눌리게
             S.cfg[k] = not S.cfg.get(k, True); self.save()
         elif k == 'remote' and self.meta.get('remote'):
             S.cfg['remote'] = not S.cfg.get('remote', False)
@@ -569,6 +580,40 @@ class App:
                 self.note = f'진단 파일을 만들지 못했어요: {type(e).__name__}'
         self.draw()
 
+    def gacha_delete(self):
+        """관측 기록 삭제하기 (2.4.1): 확인 창 → 이 PC 의 관측 기록 파일을 비움 · 사이트에 이미 불러온 기록은 사이트 「기록 지우기」로 따로 지움"""
+        from tkinter import messagebox
+        n = self.St.gacha_count or 0
+        msg = (f'이 PC 에 저장된 관측 기록 {n:,}건을 모두 지울까요?' if n else '이 PC 에 저장된 관측 기록을 지울까요?') + \
+            '\n\n지운 기록은 되돌릴 수 없어요. 게임에서 관측 기록 화면을 다시 열면 처음부터 다시 모아요.' + \
+            '\n\n사이트 「나의 관측 결산」에 이미 불러온 기록은 그대로예요 — 사이트에서 「기록 지우기」로 지워 주세요.'
+        if not messagebox.askyesno('관측 기록 삭제하기', msg, icon='warning', default='no', parent=self.root):
+            return self.draw()
+        try:
+            self.meta['gacha_clear'](); self.St.gacha_status = '관측 기록을 모두 지웠어요 — 게임에서 기록 화면을 열면 다시 모아요'
+        except Exception as e:
+            self.St.gacha_status = f'관측 기록을 지우지 못했어요: {type(e).__name__}'
+        self.draw()
+
+    def check_game(self):
+        """게임을 끄면 트래커도 종료 (2.4.1): 게임이 켜진 걸 한 번이라도 본 뒤 게임(창 · 프로그램)이 5초 넘게 없으면 끔 · 고급 설정에서 끌 수 있음"""
+        ga = self.meta.get('game_alive'); now = time.time()
+        if not ga or now - getattr(self, 'gchk', 0) < 1:
+            return
+        self.gchk = now
+        try:
+            alive = ga()
+        except Exception:
+            return
+        if alive:
+            self.game_seen = True; self.game_gone = 0
+        elif getattr(self, 'game_seen', False) and self.St.cfg.get('autoquit', True):
+            self.game_gone = getattr(self, 'game_gone', 0) or now
+            if now - self.game_gone > 5:
+                self.quit()
+        else:
+            self.game_gone = 0
+
     def quit(self):
         if getattr(self, 'closing', False):
             return
@@ -581,7 +626,7 @@ class App:
         U = getattr(S, 'upd', None) or {}
         sig = (S.game, S.server, S.state, S.msg, S.clients, S.error, S.city, S.debug, S.gacha_count, S.gacha_status, tuple(round(v, 2) for v in S.pos) if live else None, self.hover, self.adv,
                U.get('state'), U.get('msg'), U.get('hide'), S.cfg.get('diag'), S.cfg.get('diag_ver'), self.note,
-               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'))
+               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'), S.cfg.get('autoquit'))
         while self.tray.ev:                                                  # 트레이 아이콘에서 누른 것 (다른 스레드 → 여기서 처리)
             ev = self.tray.ev.pop(0)
             if ev == 'show':
@@ -602,6 +647,9 @@ class App:
                 pass
             if self.in_tray:                                                 # 12-05: 트레이에 있으면 작업 표시줄 깜빡임이 안 보이므로 알림 풍선
                 self.tray.balloon(self.meta['app'], f"새 버전 v{U.get('ver')} 이 나왔어요. 아이콘을 눌러 창을 연 뒤 「다운로드 페이지 열기」를 눌러 주세요.")
+        self.check_game()
+        if self.St.quit:
+            return
         self.root.after(100, self.tick)
 
     def run(self):
