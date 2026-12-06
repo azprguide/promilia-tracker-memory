@@ -8,12 +8,16 @@
   수집 안 함: 전체 화면 · 다른 창 · 게임 UID · 관측 기록 · 글자 인식 내용 · PC 이름 · Windows 사용자 이름(경로는 ~ 로 가림) · IP
 메모리(mem · promilia-tracker-diag.log · 11-27)
   수집: 트래커 버전 · Windows 버전 · 모니터 · 게임 실행 여부 · 관리자 권한 · 좌표 찾기 결과(방식 · 걸린 시간 · 찾은 필드 위치) · 지역 번호 · 사이트 연결 기록 · 오류
+        12-06 (2.4.3 · 사용자 지시 「수집 범위 넓혀」): 좌표 찾기 단계별 결과(찾은 개수 · 걸린 시간 · 메모리 읽기 실패 수 · 오류 번호) ·
+        게임 메모리 영역 크기(종류별 합계) · 게임 설치 위치(사용자 이름은 가림) · 게임 파일 크기 · 날짜 · 게임 켠 뒤 지난 시간 · PC 메모리(RAM) 크기
+        → 안내가 바뀌어 메모리 트래커만 다시 동의를 물음(CONSENT_VER_KIND)
   수집 안 함: 게임 메모리 내용 · 게임 UID · 관측 기록 · PC 이름 · 사용자 이름 · IP
 거부하면 아무것도 적지 않고, 진단 파일(피드백)도 만들 수 없음. 동의 · 거부는 고급 설정에서 바꿀 수 있음.
 """
 import collections, ctypes, ctypes.wintypes as W, io, json, os, platform, threading, time, zipfile
 
-CONSENT_VER = 1                     # 안내 내용이 바뀌면 올림 → 다시 물어봄
+CONSENT_VER = 1                     # 안내 내용이 바뀌면 올림 → 다시 물어봄 (init 이 트래커 종류에 맞게 바꿈)
+CONSENT_VER_KIND = {'ocr': 1, 'mem': 2}   # 12-06: 메모리 트래커는 수집 항목이 늘어 2 (화면 인식은 그대로 1 — 다시 묻지 않음)
 MAX_BYTES = 1024 * 1024             # 로그 파일 1MB 넘으면 .1 로 넘기고 새로 (최근 것만 남김)
 NOTICE_TITLE = '로그 수집 안내'
 LOG_NAME = {'ocr': 'promilia-tracker2-diag.log', 'mem': 'promilia-tracker-diag.log'}
@@ -23,7 +27,8 @@ NOTICE_MEM = [
     ('h', '수집하는 것'),
     ('li', '트래커 버전 · Windows 버전 · 모니터 해상도 · 배율'),
     ('li', '게임 실행 여부 · 관리자 권한으로 실행했는지'),
-    ('li', '좌표 찾기 결과(찾은 방식 · 걸린 시간 · 찾은 자료 위치) · 지역 번호'),
+    ('li', '좌표 찾기 결과(찾은 방식 · 단계별 찾은 개수 · 걸린 시간 · 읽기 실패 수) · 지역 번호'),
+    ('li', '게임 설치 위치(사용자 이름은 가림) · 게임 파일 크기 · 날짜, 게임이 쓰는 메모리 크기, PC 메모리(RAM) 크기'),
     ('li', '사이트 연결 기록(연결한 사이트 주소 · 허용 여부) · 오류 내용'),
     ('h', '수집하지 않는 것'),
     ('li', '게임 메모리 내용, 게임 UID · 관측 기록, PC 이름 · 사용자 이름 · IP'),
@@ -51,10 +56,12 @@ S = {'on': False, 'path': '', 'ver': '', 'here': '', 'kind': 'ocr', 'crops': col
 
 def _mask(s):
     """경로 · 문자열에서 Windows 사용자 폴더 · 사용자 이름 · PC 이름을 가림"""
+    # 12-06: 사용자 이름이 「admin」인 PC 에서 로그의 칸 이름 "admin": 까지 <user> 로 바뀌었음 → 따옴표 칸 이름("…":)은 건드리지 않음
     s = str(s)
     for v, r in ((os.path.expanduser('~'), '~'), (os.environ.get('USERNAME', ''), '<user>'), (os.environ.get('COMPUTERNAME', ''), '<pc>')):
         if v and len(v) > 1:
-            s = s.replace(v, r)
+            keep = f'"{v}":'
+            s = keep.join(part.replace(v, r) for part in s.split(keep))
     return s
 
 
@@ -65,8 +72,9 @@ def consent(cfg):
 
 def init(cfg, here, ver, kind='ocr'):
     """kind: 'ocr'(화면 인식 트래커) · 'mem'(메모리 트래커) — 로그 파일 이름 · 동의 안내 문구가 달라짐"""
-    global NOTICE
+    global NOTICE, CONSENT_VER
     S['here'], S['ver'], S['kind'] = here, ver, kind
+    CONSENT_VER = CONSENT_VER_KIND.get(kind, CONSENT_VER)
     S['path'] = os.path.join(here, LOG_NAME.get(kind, LOG_NAME['ocr']))
     NOTICE = NOTICE_MEM if kind == 'mem' else NOTICE_OCR
     set_on(consent(cfg) == 'yes')

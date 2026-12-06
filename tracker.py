@@ -21,7 +21,7 @@ import numpy as np
 import diag                     # 진단 로그 (11-27 · 화면 인식 트래커와 같은 모듈 · 동의했을 때만 이 PC 에 기록)
 
 APP = '프로밀리아 맵스 트래커 - 메모리'
-VER = '2.4.2'   # 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
+VER = '2.4.3'   # 12-06 (2.4.3 · 사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
 # 새 버전을 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
 # promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 확인하지 않음 · 업데이트는 알림만(강제 업데이트 없음)
 # 11-27: 화면 인식 트래커와 같은 저장소를 써도 섞이지 않게 이 트래커는 'mem-' 으로 시작하는 태그(mem-1.2.0)만 새 버전으로 봄
@@ -85,26 +85,49 @@ class Proc:
         if self.h:
             k32.CloseHandle(self.h); self.h = None
 
+    # 12-06 (2.4.3 진단): 읽기 실패 수 · 마지막 오류 번호 · 큰 덩어리(16MB) 읽기 결과 — 찾기 단계마다 diag 에 남김 (rs_take)
+    rs = None
+
+    def rs_reset(self):
+        self.rs = {'big': 0, 'big_fail': 0, 'big_part': 0, 'small_fail': 0, 'err': {}, 'mb': 0}
+
+    def rs_take(self):
+        r = self.rs or {}; self.rs_reset()
+        return {k: v for k, v in r.items() if v}
+
     def read(self, addr, n):
         buf = ctypes.create_string_buffer(n); got = ctypes.c_size_t()
         ok = k32.ReadProcessMemory(self.h, ctypes.c_void_p(addr), buf, n, ctypes.byref(got))
+        if self.rs is not None and (n >= 0x10000 or not ok):
+            r = self.rs
+            if n >= 0x10000:
+                r['big'] += 1; r['mb'] += got.value >> 20
+                if not ok:
+                    r['big_fail' if not got.value else 'big_part'] += 1
+            elif not ok:
+                r['small_fail'] += 1
+            if not ok:
+                e = str(ctypes.get_last_error()); r['err'][e] = r['err'].get(e, 0) + 1
         return buf.raw[:got.value] if ok or got.value else b''
 
     def f3(self, a):
         b = self.read(a, 12); return struct.unpack('<3f', b) if len(b) == 12 else None
 
-    def regions(self):
+    def regions(self, wide=False):
+        """개인 메모리 중 읽고 쓸 수 있는 곳 (wide=True: 읽기 전용 · 쓰기 시 복사까지 — 12-06 클래스 정보를 못 찾을 때 한 번 더)"""
+        ok_prot = (0x02, 0x04, 0x08, 0x20, 0x40, 0x80) if wide else (0x04, 0x40)
         a = 0; m = MBI()
         while a < 0x7FFFFFFFFFFF:
             if not k32.VirtualQueryEx(self.h, ctypes.c_void_p(a), ctypes.byref(m), ctypes.sizeof(m)):
                 break
-            if m.State == 0x1000 and (m.Protect & 0xFF) in (0x04, 0x40) and not (m.Protect & 0x100) and m.Type == 0x20000:
-                yield m.BaseAddress, m.RegionSize
+            if m.State == 0x1000 and (m.Protect & 0xFF) in ok_prot and not (m.Protect & 0x100) and m.Type == 0x20000:
+                if not wide or (m.Protect & 0xFF) not in (0x04, 0x40):     # wide: 기본에서 빠졌던 곳만
+                    yield m.BaseAddress, m.RegionSize
             a = m.BaseAddress + m.RegionSize
 
-    def chunks(self, overlap=0, near=None):
+    def chunks(self, overlap=0, near=None, wide=False):
         """개인 메모리를 16MB씩 읽음. near(주소)를 주면 그 주소가 든 영역부터 읽고 앞쪽은 맨 뒤로 (12-02: 지난번 객체 자리 근처부터)"""
-        regs = list(self.regions())
+        regs = list(self.regions(wide))
         if near:
             i = next((k for k, (b, s) in enumerate(regs) if near < b + s), 0)
             regs = regs[i:] + regs[:i]
@@ -137,13 +160,58 @@ class Proc:
         return out
 
 
+def mem_map(p):
+    """12-06 (2.4.3 진단): 게임 메모리 영역을 종류별로 합침 → {'개인 RW': GB, …, 'n': 영역 수} (내용은 읽지 않음 · 크기만)"""
+    out = {}; n = 0; a = 0; m = MBI()
+    kind = {0x20000: '개인', 0x40000: '매핑', 0x1000000: '이미지'}
+    prot = {0x02: 'R', 0x04: 'RW', 0x08: 'WC', 0x20: 'RX', 0x40: 'RWX', 0x80: 'RWC', 0x01: '접근불가'}
+    while a < 0x7FFFFFFFFFFF:
+        if not k32.VirtualQueryEx(p.h, ctypes.c_void_p(a), ctypes.byref(m), ctypes.sizeof(m)):
+            break
+        if m.State == 0x1000:
+            k = f"{kind.get(m.Type, hex(m.Type))} {prot.get(m.Protect & 0xFF, hex(m.Protect & 0xFF))}" + (' 가드' if m.Protect & 0x100 else '')
+            out[k] = out.get(k, 0) + m.RegionSize; n += 1
+        a = m.BaseAddress + m.RegionSize
+    res = {k: round(v / 2 ** 30, 2) for k, v in sorted(out.items(), key=lambda x: -x[1]) if v >= 2 ** 24}
+    res['n'] = n
+    return res
+
+
+def game_info(p):
+    """12-06 (2.4.3 진단): 게임 설치 위치(사용자 이름은 diag 가 가림) · 게임 파일 크기 · 날짜(빌드가 같은지) · 게임 켠 뒤 지난 분 · PC 메모리"""
+    info = {}
+    try:
+        buf = ctypes.create_unicode_buffer(1024); n = W.DWORD(1024)
+        k32.QueryFullProcessImageNameW.argtypes = [W.HANDLE, W.DWORD, W.LPWSTR, ctypes.POINTER(W.DWORD)]
+        if k32.QueryFullProcessImageNameW(p.h, 0, buf, ctypes.byref(n)):
+            exe = buf.value; d = os.path.dirname(exe); info['path'] = exe
+            for f in (exe, os.path.join(d, 'GameAssembly.dll'), os.path.join(d, os.path.splitext(os.path.basename(exe))[0] + '_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat')):
+                if os.path.isfile(f):
+                    stt = os.stat(f); info[os.path.basename(f)] = [stt.st_size, time.strftime('%Y-%m-%d %H:%M', time.localtime(stt.st_mtime))]
+        ft = [W.FILETIME() for _ in range(4)]
+        k32.GetProcessTimes.argtypes = [W.HANDLE] + [ctypes.POINTER(W.FILETIME)] * 4
+        if k32.GetProcessTimes(p.h, *[ctypes.byref(f) for f in ft]):
+            start = ((ft[0].dwHighDateTime << 32) | ft[0].dwLowDateTime) / 1e7 - 11644473600
+            info['up_min'] = round((time.time() - start) / 60, 1)
+
+        class MS(ctypes.Structure):
+            _fields_ = [('len', W.DWORD), ('load', W.DWORD), ('total', ctypes.c_ulonglong), ('avail', ctypes.c_ulonglong)] + [(f'x{i}', ctypes.c_ulonglong) for i in range(5)]
+        ms = MS(); ms.len = ctypes.sizeof(MS)
+        if k32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+            info['ram_gb'] = round(ms.total / 2 ** 30, 1); info['ram_free_gb'] = round(ms.avail / 2 ** 30, 1)
+    except Exception as e:
+        info['err'] = f'{type(e).__name__}: {e}'
+    return info
+
+
 def plausible(v):
     return v is not None and all(np.isfinite(v)) and XMIN < v[0] < XMAX and XMIN < v[2] < XMAX and YMIN < v[1] < YMAX and (abs(v[0]) > 0.01 or abs(v[2]) > 0.01)
 
 
 def find_sig(p, stop):
     """표식 구조체를 찾음 → 위치 주소 목록(같은 값을 가진 사본 포함). 처음 찾은 묶음 근처까지만 보고 끝냄."""
-    hits = []; first_at = None
+    hits = []; first_at = None; t0 = time.time()
+    n = {'q15625': 0, 'r125': 0, 'q6144': 0, 'pos_bad': 0}; bad = []     # 12-06 (2.4.3 진단): 표식 단계별로 몇 개가 걸렸는지
     for base, b in p.chunks(overlap=SIG_SPAN):
         if stop():
             return []
@@ -152,14 +220,24 @@ def find_sig(p, stop):
             o = int(i) * 8 - SIG_OFF15625
             if o < 0 or o + SIG_SPAN > len(b):
                 continue
-            if struct.unpack_from('<f', b, o + SIG_OFFR)[0] != SIG_R125 or struct.unpack_from('<Q', b, o + SIG_OFF6144)[0] != SIG_Q6144:
+            n['q15625'] += 1
+            if struct.unpack_from('<f', b, o + SIG_OFFR)[0] != SIG_R125:
                 continue
+            n['r125'] += 1
+            if struct.unpack_from('<Q', b, o + SIG_OFF6144)[0] != SIG_Q6144:
+                continue
+            n['q6144'] += 1
             v = struct.unpack_from('<3f', b, o + POS_OFF)
             if plausible(v):
                 hits.append(base + o + POS_OFF)
                 first_at = first_at or time.time()
+            else:
+                n['pos_bad'] += 1
+                if len(bad) < 3:
+                    bad.append([round(x, 1) if np.isfinite(x) else None for x in v])   # 좌표 범위 밖이면 어떤 값이었는지 (게임 좌표계가 다른지)
         if hits and time.time() - first_at > 0.5:
             break
+    diag.log('sig', hits=len(set(hits)), sec=round(time.time() - t0, 1), bad_pos=bad, **n, read=p.rs_take())
     return sorted(set(hits))
 
 
@@ -171,6 +249,7 @@ CITY = (b'Lens.Gameplay.Modules.WorldSceneLayer', b'WorldSceneLayerManager', b'm
 BODY_PATH = (0x10, 0x130, 0x8, 0x190)   # 12-02 (2.3.5) 두 번째 좌표 경로 (Player.body_addr) — 실측: 비행 · 걷기 80초 동안 listenerPos 와 1~2m 안에서 같이 움직임
 BODY_NEAR = 5.0                      # 두 좌표가 이 거리(m) 안이면 listenerPos 를 씀 (몸 위치와 1~2m 차이는 늘 있음)
 FIELDINFO = 0x20                     # FieldInfo { char* name; Il2CppType* type; Il2CppClass* parent; int32 offset; uint32 token }
+DBG = {}                             # 12-06 (2.4.3 진단): 실시간 좌표 찾기 단계별 결과 (클래스 · 필드 · 객체) → worker 가 진단 로그에 남김
 
 
 def all_regions(p):
@@ -212,6 +291,7 @@ def find_classes_fast(p, specs, stop):
     이름 글자를 찾지 않고 이 모양만 개인 메모리에서 찾은 뒤, 그 자리의 이름(+0x10) · 네임스페이스(+0x18)를 읽어 맞춤.
     클래스 정보는 개인 메모리 앞쪽(월드에서 1GB 쯤)에 모여 있어 다 찾으면 바로 멈춤 → 1~2초 (예전: 이름 글자를 15GB 전체에서 찾느라 20초 넘게)"""
     names = {nm: ns for ns, nm in specs}; L = max(len(nm) for nm in names) + 1; out = {}
+    t0 = time.time(); ncls = 0; nname = 0; ns_bad = []                    # 12-06 (2.4.3 진단)
     for base, b in p.chunks(overlap=0x80):
         if stop():
             break
@@ -220,48 +300,61 @@ def find_classes_fast(p, specs, stop):
             continue
         self_ = np.uint64(base) + np.arange(q.size, dtype=np.uint64) * np.uint64(8) - np.uint64(0x40)   # 칸 j 가 +0x40 이라면 그 클래스 주소
         j = np.nonzero((q[:-8] == self_[:-8]) & (q[1:-7] == self_[:-8]) & (q[7:-1] == self_[:-8]))[0]
+        ncls += int(j.size)
         for i in j.tolist():
             if i < 6:
                 continue
             nm = cstr(p, int(q[i - 6]), L)
             if nm in names and (names[nm], nm) not in out:
+                nname += 1
                 ns = cstr(p, int(q[i - 5]), len(names[nm]) + 1)
                 if ns == names[nm]:
                     out[(ns, nm)] = [base + i * 8 - 0x40]
+                elif len(ns_bad) < 3:
+                    ns_bad.append(ns.decode('latin-1')[:60])               # 이름은 맞는데 네임스페이스가 다름(게임 패치로 옮겨짐?)
         if all(sp in out for sp in specs):
             break
+    DBG['fast'] = {'sec': round(time.time() - t0, 1), 'classes': ncls, 'name_hit': nname, 'found': [sp[1].decode() for sp in out], 'ns_bad': ns_bad}
     return out
 
 
 def find_classes(p, specs, stop, quick=True):
     """specs = [(네임스페이스, 클래스 이름), …] → {(ns, name): [Il2CppClass 주소]} — +0x10 name · +0x18 namespace
     12-02: 클래스 이름만 찾음(네임스페이스는 클래스 정보의 포인터로 확인 — 예전엔 네임스페이스 글자도 메모리 전체에서 찾았음) ·
-    먼저 빠른 길(find_classes_fast) → 하나라도 못 찾으면 예전 방식(이름 글자 → 그 글자를 가리키는 클래스 정보)으로"""
+    먼저 빠른 길(find_classes_fast) → 하나라도 못 찾으면 예전 방식(이름 글자 → 그 글자를 가리키는 클래스 정보)으로
+    12-06 (2.4.3): 예전 방식도 못 찾으면 읽기 전용 개인 메모리까지 넓혀 한 번 더(wide) — 클래스 정보가 쓰기 금지된 곳에 있는 PC 대비 · 단계별 결과는 DBG → 진단 로그"""
     if quick:
         out = find_classes_fast(p, specs, stop)
         if all(sp in out for sp in specs) or stop():
             return out
         return find_classes(p, specs, stop, quick=False)
+    t0 = time.time()
     strs = find_strs(p, [sp[1] for sp in specs], stop, cap=20000)   # 흔한 이름(MyPlayerData 등)은 사본이 수백 개라 넉넉히
     want = {}
     for ns, nm in specs:
         for a in strs[nm]:
             want.setdefault(a, []).append((ns, nm))
+    DBG['str'] = {'sec': round(time.time() - t0, 1), 'n': {nm.decode(): len(strs[nm]) for _, nm in specs}}
     if not want:
         return {}
-    arr = np.array(sorted(want), np.uint64); out = {}
-    for base, b in p.chunks(overlap=16):
-        if stop():
-            break
-        q = np.frombuffer(b[:len(b) // 8 * 8], np.uint64)
-        for i in np.nonzero(np.isin(q, arr))[0]:
-            if i + 1 >= q.size:
-                continue
-            nsp = int(q[i + 1])
-            for ns, nm in want[int(q[i])]:
-                if 0x10000 < nsp < 0x7FFFFFFFFFFF and cstr(p, nsp, len(ns) + 1) == ns:
-                    out.setdefault((ns, nm), []).append(base + int(i) * 8 - 0x10)
-        if all(sp in out for sp in specs):
+    arr = np.array(sorted(want), np.uint64); out = {}; ptr = 0; t0 = time.time()
+    for wide in (False, True):
+        for base, b in p.chunks(overlap=16, wide=wide):
+            if stop():
+                break
+            q = np.frombuffer(b[:len(b) // 8 * 8], np.uint64)
+            for i in np.nonzero(np.isin(q, arr))[0]:
+                if i + 1 >= q.size:
+                    continue
+                ptr += 1
+                nsp = int(q[i + 1])
+                for ns, nm in want[int(q[i])]:
+                    if 0x10000 < nsp < 0x7FFFFFFFFFFF and cstr(p, nsp, len(ns) + 1) == ns:
+                        out.setdefault((ns, nm), []).append(base + int(i) * 8 - 0x10)
+            if all(sp in out for sp in specs):
+                break
+        DBG['slow_wide' if wide else 'slow'] = {'sec': round(time.time() - t0, 1), 'ptr': ptr, 'found': [sp[1].decode() for sp in out]}
+        if PLAYER[:2] in out or stop():
             break
     return out
 
@@ -287,20 +380,21 @@ def field_offset(p, klass, field):
 def find_instances(p, karr, offs, check, stop, need=(), near=None):
     """머리(klass)가 karr 중 하나인 객체를 찾음 → [(객체 주소, klass)]. check 로 값 확인.
     need = 꼭 찾아야 하는 klass 묶음들 — 묶음마다 하나 이상 찾은 뒤 조금 더 보고 멈춤 (없으면 끝까지) · near = 이 주소 근처부터 읽음"""
-    hits = []; done_at = None; span = max(offs) + 16
+    hits = []; done_at = None; span = max(offs) + 16; t0 = time.time(); head = 0
     karr = np.array(sorted(set(karr)), np.uint64)
     for base, b in p.chunks(overlap=span, near=near):
         if stop():
             break
         q = np.frombuffer(b[:len(b) // 8 * 8], np.uint64)
         for i in np.nonzero(np.isin(q, karr))[0]:
-            o = int(i) * 8
+            o = int(i) * 8; head += 1
             if o + span <= len(b) and check(b, o, int(q[i])):
                 hits.append((base + o, int(q[i])))
         if need and not done_at and all(any(k in grp for _, k in hits) for grp in need):
             done_at = time.time()
         if done_at and time.time() - done_at > 0.3:
             break
+    DBG['inst'] = {'sec': round(time.time() - t0, 1), 'head': head, 'hits': len(hits)}   # 12-06 (2.4.3 진단): 머리가 맞은 수 · 확인까지 통과한 수
     return hits
 
 
@@ -333,6 +427,21 @@ class Player:
             if ok_ctrl and plausible(struct.unpack_from('<3f', b, self.poff)):
                 live.append(o + self.poff)
         return ('ok', live) if live else ('wait', []) if alive else ('gone', [])
+
+    def why(self, p):
+        """12-06 (2.4.3 진단): 객체는 있는데 연결이 안 될 때 객체마다 무엇이 안 맞는지 (최대 4개) — 좌표는 소수 1자리"""
+        out = []
+        for o in self.objs[:4]:
+            b = p.read(o, max(self.poff, self.goff or 0) + 16)
+            if len(b) < 16:
+                out.append('읽기 실패'); continue
+            if struct.unpack_from('<Q', b, 0)[0] not in self.klass:
+                out.append('머리 바뀜'); continue
+            ctrl = struct.unpack_from('<Q', b, self.goff)[0] if self.goff is not None else None
+            v = struct.unpack_from('<3f', b, self.poff)
+            out.append({'ctrl': 'none' if not ctrl else ('go' if 0x10000 < ctrl < 0x7FFFFFFFFFFF and self.is_gameobject(p, ctrl) else 'not_go'),
+                        'pos': [round(x, 1) if np.isfinite(x) else None for x in v], 'ok_pos': plausible(v)})
+        return out
 
     def body_addr(self, p):
         """12-02 (2.3.5): 두 번째 좌표 — 조종 중인 캐릭터의 몸 위치(Unity 쪽 객체) 주소. 경로: GameObject +0x10(Unity 객체) → +0x130 → +0x8 → +0x190 (float3)
@@ -368,7 +477,9 @@ def _type_name(p, obj):
 
 def find_player(p, stop):
     """→ Player(객체가 아직 없으면 objs 가 빈 Player — 접속 전 화면) 또는 None(클래스를 못 찾음 — 게임이 아직 덜 켜졌거나 구조가 바뀜)"""
+    DBG.clear()
     c = _CLS if _CLS.get('pid') == p.pid and all(cstr(p, struct.unpack('<Q', p.read(k + 0x10, 8) or b'\0' * 8)[0], 64) == PLAYER[1] for k in _CLS['pk']) else None
+    DBG['cached'] = bool(c)
     if c:
         pk, ck = c['pk'], c['ck']; poff, goff, noff, coff, eoffs = c['offs']
     else:
@@ -385,24 +496,34 @@ def find_player(p, stop):
         if goff is not None and noff is not None and (coff is not None or not ck):   # 접속 전엔 필드 표가 덜 채워져 있음 → 다 읽힌 뒤에만 기억
             _CLS.clear(); _CLS.update(pid=p.pid, pk=pk, ck=ck, offs=(poff, goff, noff, coff, eoffs))
     St.debug = f'좌표 필드 +{poff:#x} · 캐릭터 필드 ' + (f'+{goff:#x}' if goff is not None else '없음') + ' · 장면 필드 ' + (f'+{coff:#x}' if coff else '없음') + (' · 클래스 기억' if c else '')
+    DBG['cls'] = {'player': len(pk), 'city': len(ck)}
+    DBG['fields'] = {'pos': poff, 'ctrl': goff, 'name': noff, 'city': coff, 'entries': len(eoffs)}
     pset, cset = set(pk), set(ck)
     isptr = lambda v: 0x10000 < v < 0x7FFFFFFFFFFF
+
+    rej = DBG.setdefault('rej', {'mon': 0, 'name': 0, 'city': 0})     # 12-06 (2.4.3 진단): 머리는 맞았는데 확인에서 빠진 이유별 수
 
     def check(b, o, k):
         mon = struct.unpack_from('<Q', b, o + 8)[0]
         if mon and not isptr(mon):
+            rej['mon'] += 1
             return False                                              # IL2CPP 객체 머리: +8 monitor = 0 또는 포인터
         if k in pset:                                                 # 플레이어 객체: 값은 아직 없어도 됨(로딩 중) — 객체 모양만 확인
             # 12-02: 이름 칸이 진짜 문자열(System.String 객체)을 가리켜야 함 — 예전엔 포인터이기만 하면 통과해서 클래스 정보 · 메서드 표 안의
             #   가짜 '객체'(머리 자리에 우연히 클래스 주소가 있는 곳)를 먼저 잡고 멈춤 → 30초 기다렸다 처음부터 다시 찾기를 되풀이했음(월드에서 28초 × 여러 번)
             if noff is None:
+                rej['name'] += 1
                 return False
             nm = struct.unpack_from('<Q', b, o + noff)[0]
-            return isptr(nm) and _type_name(p, nm) == b'String'
+            ok = isptr(nm) and _type_name(p, nm) == b'String'
+            rej['name'] += not ok
+            return ok
         if coff is None:
             return False
         city = struct.unpack_from('<i', b, o + coff)[0]
-        return 100 <= city < 100000 and all(isptr(struct.unpack_from('<Q', b, o + e)[0]) for e in eoffs)
+        ok = 100 <= city < 100000 and all(isptr(struct.unpack_from('<Q', b, o + e)[0]) for e in eoffs)
+        rej['city'] += not ok
+        return ok
     offs = [poff] + ([goff] if goff is not None else []) + ([noff] if noff is not None else []) + ([coff] + eoffs if coff else [])
     near = _NEAR['addr'] if _NEAR.get('pid') == p.pid else None
     # 12-02 (2.3.4): 장면 객체는 꼭 찾지 않아도 멈춤(need = 플레이어만) — 로딩 직후엔 장면 번호가 아직 0 이라 끝까지 훑느라 다시 찾기가 10초 걸리고도 못 찾았음
@@ -481,7 +602,14 @@ def city_probe(p):
 
 
 def scan_candidates(p, stop):
-    found = []
+    found = []; t0 = time.time()
+    try:
+        return _scan_candidates(p, stop, found)
+    finally:
+        diag.log('motion_scan', cand=int(sum(f.size for f in found)), sec=round(time.time() - t0, 1), read=p.rs_take())   # 12-06 (2.4.3 진단)
+
+
+def _scan_candidates(p, stop, found):
     for base, b in p.chunks():
         if stop():
             break
@@ -497,23 +625,29 @@ def scan_candidates(p, stop):
 
 def find_by_motion(p, cand, stop):
     """표식이 안 맞을 때: 캐릭터가 달리는 동안 같은 경로로 크게 움직인 값 묶음을 고름 (2분)."""
-    t_end = time.time() + 120
+    t_end = time.time() + 120; ts = time.time()
     a0 = p.reread(cand); t0 = time.time()
+    st = {'cand': int(cand.size), 'rounds': 0, 'alive': int(np.isfinite(a0[:, 0]).sum()) if len(a0) else 0, 'moved_max': 0, 'group_max': 0, 'moved_rounds': 0}   # 12-06 (2.4.3 진단)
     while time.time() < t_end and not stop():
         time.sleep(1.5)
         a1 = p.reread(cand); dt = time.time() - t0
         d = np.hypot(a1[:, 0] - a0[:, 0], a1[:, 2] - a0[:, 2])
         mv = np.isfinite(d) & (d > 2.5 * dt) & (d < 15 * dt) & (np.abs(a1[:, 1] - a0[:, 1]) < 15)
         idx = np.nonzero(mv)[0]
+        st['rounds'] += 1; st['moved_max'] = max(st['moved_max'], int(idx.size)); st['moved_rounds'] += idx.size > 0
         if idx.size >= 5:
             key = np.round(np.concatenate([a0[idx][:, [0, 2]], a1[idx][:, [0, 2]]], 1)).astype(np.int32)
             keys, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+            st['group_max'] = max(st['group_max'], int(cnt.max()))
             good = np.nonzero(cnt >= 5)[0]
             if good.size:
                 dist = np.hypot(keys[good, 2] - keys[good, 0], keys[good, 3] - keys[good, 1])
+                diag.log('motion', ok=True, sec=round(time.time() - ts, 1), **st)
                 return list(cand[idx[inv.ravel() == good[np.argmax(dist)]]].tolist())
         if dt > 6:
             a0 = a1; t0 = time.time()
+    # moved_max 0 = 달리는 동안 움직인 값이 하나도 없음(캐릭터가 안 움직였거나 좌표 후보를 못 모음) · group_max < 5 = 움직인 값은 있으나 같이 움직인 묶음이 작음
+    diag.log('motion', ok=False, sec=round(time.time() - ts, 1), stopped=bool(stop()), **st, read=p.rs_take())
     return []
 
 
@@ -559,6 +693,8 @@ def save_cfg():
 
 
 def setstate(s, msg=''):
+    if (St.state, St.msg) != (s, msg) and s != 'lock':
+        diag.once('state', 'state', s=s, msg=msg)                     # 12-06 (2.4.3 진단): 창에 보인 안내가 바뀔 때만 (연결됨은 locate 로 남음)
     St.state, St.msg = s, msg
 
 
@@ -610,6 +746,10 @@ def worker():
             diag.once('game', 'game', found=True, open=False, err=str(e), admin=is_admin())
             setstate('denied', '관리자 권한이 필요해요'); time.sleep(4); continue
         St.game = 'on'; St.error = ''; diag.once('game', 'game', found=True, open=True, admin=is_admin())
+        p.rs_reset()
+        if diag.S['on']:                                                  # 12-06 (2.4.3 진단): 게임 설치 위치 · 파일 크기 · 날짜 · 켠 뒤 지난 시간 · 메모리 영역 크기 (게임마다 한 번)
+            diag.once('game_info', 'game_info', pid=pid, **game_info(p), mem=mem_map(p))
+        pwait = 0
         stop = lambda: St.quit or not p.alive() or St.reconnect.is_set()
         misses = 0
         noval = 0                                                         # 12-03 (2.3.6): 좌표 자리는 찾았는데 값이 한 번도 안 읽힌 채 끝난 횟수(연속)
@@ -627,6 +767,16 @@ def worker():
                 noval = 0
             St.pos = None; St.city = None; setstate('wait', NOVAL_MSG) if noval else setstate('search', '캐릭터 좌표를 찾는 중…'); St.reacquire.clear()
             t = time.time(); pl = find_player(p, stop); addrs = []; St.method = '실시간'; St.city_addrs = []
+            # 12-06 (2.4.3 · 사용자 제보 「좌표를 못 찾음 → 표식 → 움직임까지 실패」): 예전 로그엔 실시간 단계가 왜 실패했는지 없었음 →
+            #   한 번 찾을 때마다 단계별 결과(클래스 · 필드 · 객체 · 읽기 실패)를 남김 · 「게임에 들어가면 연결돼요」에서 멈춘 것도 처음과 20번마다
+            if not stop():
+                if not pl:
+                    diag.log('player', ok=False, miss=misses + 1, sec=round(time.time() - t, 1), **DBG, read=p.rs_take(),
+                             **({'mem': mem_map(p)} if misses in (0, 6) else {}))
+                elif not pl.objs:
+                    if pwait % 20 == 0:
+                        diag.log('player', ok=True, objs=0, wait=pwait, sec=round(time.time() - t, 1), **DBG, read=p.rs_take())
+                    pwait += 1
             if pl and not pl.objs:                                        # 12-02: 클래스는 있는데 플레이어 객체가 아직 없음(접속 전 · 로그인 화면) → 잠깐 쉬고 다시
                 misses = 0
                 if not stop():
@@ -641,6 +791,10 @@ def worker():
                         break
                     setstate('wait', '게임에 들어가면 연결돼요 (로딩 · 로비 화면)'); time.sleep(0.5)
                 if not addrs:
+                    if not stop():                                         # 12-06 (2.4.3 진단): 객체는 찾았는데 15초 동안 좌표가 안 맞음 — 처음과 20번마다
+                        if pwait % 20 == 0:
+                            diag.log('player_wait', n=len(pl.objs), wait=pwait, why=pl.why(p), fields=DBG.get('fields'))
+                        pwait += 1
                     continue
             else:
                 misses += 1
@@ -657,7 +811,7 @@ def worker():
                     addrs = find_by_motion(p, cand, stop)
             if not addrs:
                 if not stop():
-                    diag.log('locate', ok=False, method=St.method, sec=round(time.time() - t, 1), player=bool(pl), debug=St.debug)
+                    diag.log('locate', ok=False, method=St.method, sec=round(time.time() - t, 1), player=bool(pl), debug=St.debug, read=p.rs_take())
                     setstate('search', '좌표를 찾지 못했어요. 잠시 후 다시 찾아요'); time.sleep(3)
                 continue
             A = np.array(addrs, np.uint64); bad = 0; chk = 0
@@ -667,6 +821,7 @@ def worker():
             elif pl:
                 remember_cities(p, St.city_addrs, verified=True)          # 플레이어를 찾으면서 함께 찾은 자리(새로 훑은 것)
             diag.log('locate', ok=True, method=St.method, sec=round(time.time() - t, 1), addrs=len(addrs), cities=len(St.city_addrs), reused=reused, debug=St.debug)
+            pwait = 0; p.rs_take()
             # 12-02 (2.3.5) 두 번째 좌표(캐릭터 몸 위치): 연결될 때 listenerPos 와 가까운 것만 씀 · 0.25초마다 주소를 다시 따라감
             bd = {'a': None, 'lp': None, 'lp_at': time.time(), 'bv': None, 'bv_at': 0.0, 'on': False}
             if pl:
