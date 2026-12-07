@@ -21,7 +21,7 @@ import numpy as np
 import diag                     # 진단 로그 (11-27 · 화면 인식 트래커와 같은 모듈 · 동의했을 때만 이 PC 에 기록)
 
 APP = '프로밀리아 맵스 트래커 - 메모리'
-VER = '2.4.3'   # 12-06 (2.4.3 · 사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
+VER = '2.4.4'   # 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵이 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춰도 「연결됨」인 채 같은 좌표만 보냈음 → 캐릭터 몸 위치(Unity Transform 월드 위치 · body_pos)를 새로 읽어, listenerPos 가 0.5초 넘게 그대로인데 몸이 2m 넘게 움직이면 몸 위치를 보냄(멈춘 채로 다시 켜도 동작) · 2.3.5 대체 좌표 경로가 지금 게임에서 끊겨 있던 것 교체 · (2.4.3) 12-06 (2.4.3 ·사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
 # 새 버전을 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
 # promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 확인하지 않음 · 업데이트는 알림만(강제 업데이트 없음)
 # 11-27: 화면 인식 트래커와 같은 저장소를 써도 섞이지 않게 이 트래커는 'mem-' 으로 시작하는 태그(mem-1.2.0)만 새 버전으로 봄
@@ -246,8 +246,59 @@ def find_sig(p, stop):
 # 지금 장면(지역): WorldSceneLayerManager.m_CurrentCityId (int) — 지도 자료의 장면 번호(100 새싹 골짜기 · 101 플리스 성방 · 200 샤루루 마을 · 701 하우징)와 같은 번호
 PLAYER = (b'Lens.Gameplay.Modules.BigWorld', b'PlayerEntityManageSystem', b'm_listenerPos', 0x50)
 CITY = (b'Lens.Gameplay.Modules.WorldSceneLayer', b'WorldSceneLayerManager', b'm_CurrentCityId', None)
-BODY_PATH = (0x10, 0x130, 0x8, 0x190)   # 12-02 (2.3.5) 두 번째 좌표 경로 (Player.body_addr) — 실측: 비행 · 걷기 80초 동안 listenerPos 와 1~2m 안에서 같이 움직임
+# 12-06 (2.4.4) 두 번째 좌표(Player.body_pos): 조종 중인 GameObject(IL2CPP) +0x10 → Unity GameObject · +0x30 컴포넌트 표(16바이트씩 · +8 = 컴포넌트) 첫 칸 = Transform
+#   Transform +0x38 TransformHierarchy · +0x40 자기 번호 → 계층 +0x18 위치 · 회전 · 크기 표(48바이트씩) · +0x20 부모 번호 표 → 부모까지 합쳐 월드 위치
+#   (2.3.5 의 BODY_PATH 0x10 → 0x130 → 0x8 → 0x190 은 지금 게임에서 끊김 · 위 body_pos 설명)
+GO_NATIVE, GO_COMPS, TR_HIER, TR_INDEX, H_LOCAL, H_PARENT = 0x10, 0x30, 0x38, 0x40, 0x18, 0x20
 BODY_NEAR = 5.0                      # 두 좌표가 이 거리(m) 안이면 listenerPos 를 씀 (몸 위치와 1~2m 차이는 늘 있음)
+
+
+def _isptr(v):
+    return 0x10000 < v < 0x7FFFFFFFFFFF
+
+
+def _q(p, a):
+    b = p.read(a, 8)
+    return struct.unpack('<Q', b)[0] if len(b) == 8 else 0
+
+
+def _go_transform(p, go):
+    """IL2CPP GameObject → 그 Unity Transform 주소 (첫 컴포넌트) · 못 찾으면 0"""
+    native = _q(p, go + GO_NATIVE)
+    comps = _q(p, native + GO_COMPS) if _isptr(native) else 0
+    tr = _q(p, comps + 8) if _isptr(comps) else 0
+    return tr if _isptr(tr) else 0
+
+
+def _tr_world(p, tr):
+    """Unity Transform → 월드 위치 (x, y, z) · 부모마다 크기 → 회전 → 위치 순으로 합침 · 못 읽으면 None"""
+    h = _q(p, tr + TR_HIER); b = p.read(tr + TR_INDEX, 4)
+    if not _isptr(h) or len(b) < 4:
+        return None
+    i = struct.unpack('<i', b)[0]
+    loc, par = _q(p, h + H_LOCAL), _q(p, h + H_PARENT)
+    if not (_isptr(loc) and _isptr(par)) or not 0 <= i < 1 << 20:
+        return None
+    pos = None
+    for _ in range(64):                                                 # 부모 단계 (보통 몇 단계)
+        b = p.read(loc + i * 48, 40)
+        if len(b) < 40:
+            return None
+        t = struct.unpack_from('<3f', b, 0)
+        if pos is None:
+            pos = t
+        else:
+            x, y, z, w = struct.unpack_from('<4f', b, 16); s = struct.unpack_from('<3f', b, 32)
+            vx, vy, vz = pos[0] * s[0], pos[1] * s[1], pos[2] * s[2]
+            tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+            pos = (vx + w * tx + (y * tz - z * ty) + t[0], vy + w * ty + (z * tx - x * tz) + t[1], vz + w * tz + (x * ty - y * tx) + t[2])
+        b = p.read(par + i * 4, 4)
+        if len(b) < 4:
+            return None
+        i = struct.unpack('<i', b)[0]
+        if i < 0:
+            return pos if all(np.isfinite(pos)) else None
+    return None
 FIELDINFO = 0x20                     # FieldInfo { char* name; Il2CppType* type; Il2CppClass* parent; int32 offset; uint32 token }
 DBG = {}                             # 12-06 (2.4.3 진단): 실시간 좌표 찾기 단계별 결과 (클래스 · 필드 · 객체) → worker 가 진단 로그에 남김
 
@@ -443,19 +494,30 @@ class Player:
                         'pos': [round(x, 1) if np.isfinite(x) else None for x in v], 'ok_pos': plausible(v)})
         return out
 
-    def body_addr(self, p):
-        """12-02 (2.3.5): 두 번째 좌표 — 조종 중인 캐릭터의 몸 위치(Unity 쪽 객체) 주소. 경로: GameObject +0x10(Unity 객체) → +0x130 → +0x8 → +0x190 (float3)
-        listenerPos(소리 듣는 위치)는 날아다니는 탈것 등에서 가끔 갱신이 멈춰(실측 12-02 22:47 · 20초 넘게) 그때 대신 씀. 못 읽으면 None"""
+    _tr = {}                                                           # 조종 중인 GameObject → 그 Transform 주소 (캐릭터가 바뀌면 다시 찾음)
+
+    def body_pos(self, p):
+        """두 번째 좌표 — 조종 중인 캐릭터 몸의 월드 위치 (Unity Transform). 못 읽으면 None
+        listenerPos(소리 듣는 위치)는 날아다니는 탈것(12-02 실측)이나 게임 안 사진 촬영(12-06 실측 · 전망 지점 · 우미 찍기) 뒤에 갱신이 멈춤 → 그때 대신 씀.
+        12-06 (2.4.4): 2.3.5 의 경로(GameObject +0x10 → +0x130 → +0x8 → +0x190)는 2.3.7 무렵부터 +0x130 이 0 이라 한 번도 안 읽혔음(로그 body ok:false) →
+          Unity GameObject 의 첫 컴포넌트(= Transform)를 TransformHierarchy 로 따라가 부모까지 합친 월드 위치로 바꿈
+          (실측 12-06 23:47: listenerPos 가 촬영 지점에 멈춘 40초 동안 이 값은 X 824 → 1139 로 캐릭터를 따라 움직임)"""
         if self.goff is None:
             return None
         for o in self.objs:
-            a = struct.unpack('<Q', p.read(o + self.goff, 8) or b'\0' * 8)[0]
-            for off in BODY_PATH[:-1]:
-                if not 0x10000 < a < 0x7FFFFFFFFFFF:
-                    a = 0; break
-                b = p.read(a + off, 8); a = struct.unpack('<Q', b)[0] if len(b) == 8 else 0
-            if 0x10000 < a < 0x7FFFFFFFFFFF and plausible(p.f3(a + BODY_PATH[-1])):
-                return a + BODY_PATH[-1]
+            ctrl = struct.unpack('<Q', p.read(o + self.goff, 8) or b'\0' * 8)[0]
+            if not _isptr(ctrl):
+                continue
+            tr = self._tr.get(ctrl)
+            if tr is None:
+                tr = _go_transform(p, ctrl)
+                if not tr:
+                    continue
+                self._tr = {ctrl: tr}
+            v = _tr_world(p, tr)
+            if plausible(v):
+                return v
+            self._tr.pop(ctrl, None)                                    # 못 읽으면 다음에 처음부터 다시 따라감
         return None
 
 
@@ -822,13 +884,14 @@ def worker():
                 remember_cities(p, St.city_addrs, verified=True)          # 플레이어를 찾으면서 함께 찾은 자리(새로 훑은 것)
             diag.log('locate', ok=True, method=St.method, sec=round(time.time() - t, 1), addrs=len(addrs), cities=len(St.city_addrs), reused=reused, debug=St.debug)
             pwait = 0; p.rs_take()
-            # 12-02 (2.3.5) 두 번째 좌표(캐릭터 몸 위치): 연결될 때 listenerPos 와 가까운 것만 씀 · 0.25초마다 주소를 다시 따라감
-            bd = {'a': None, 'lp': None, 'lp_at': time.time(), 'bv': None, 'bv_at': 0.0, 'on': False}
+            # 12-02 (2.3.5) 두 번째 좌표(캐릭터 몸 위치) · 12-06 (2.4.4): Unity Transform 월드 위치(body_pos)로 바꿈
+            #   연결될 때 listenerPos 와 멀어도 씀(이미 멈춘 채로 연결될 수 있음 — 촬영 뒤 트래커를 다시 켠 경우 · 실측 12-06 23:43)
+            bd = {'a': False, 'lp': None, 'lp_at': time.time(), 'on': False, 'off': None, 'b0': None}
             if pl:
-                a0 = pl.body_addr(p); v0 = p.reread(A)
-                if a0 and len(v0) and plausible(p.f3(a0)) and np.hypot(*(np.array(p.f3(a0))[[0, 2]] - np.nanmedian(v0, 0)[[0, 2]])) < BODY_NEAR:
-                    bd['a'] = a0
-                diag.log('body', ok=bool(bd['a']))
+                b0 = pl.body_pos(p); v0 = p.reread(A)
+                bd['a'] = b0 is not None
+                gap = float(np.hypot(*(np.array(b0)[[0, 2]] - np.nanmedian(v0, 0)[[0, 2]]))) if b0 is not None and len(v0) and np.isfinite(v0).all() else None
+                diag.log('body', ok=bd['a'], gap=None if gap is None else round(gap, 1))
             lock_msg = f'캐릭터 좌표 연결됨 ({St.method} · {time.time() - t:.1f}초)'; locked = False; bad_at = None
             bad_max = min(2.0 * 2 ** noval, 30.0)                         # 값이 없을 때 이 자리를 지켜보는 시간: 처음 2초 · 연속으로 없으면 4 → 8 → 16 → 30초
             if noval:
@@ -865,10 +928,6 @@ def worker():
                         diag.log('lost', why='캐릭터 조종 끝남(로비 · 로딩)' if stt == 'wait' else '객체가 사라짐', city=St.city)
                         break
                     A = np.array(now, np.uint64)
-                    if bd['a']:                                            # 주소가 바뀌었으면 listenerPos 와 가까울 때만 새 주소로
-                        na = pl.body_addr(p)
-                        if na and na != bd['a'] and bd['lp'] is not None and np.hypot(*(np.array(p.f3(na))[[0, 2]] - bd['lp'][[0, 2]])) < BODY_NEAR:
-                            bd['a'] = na
                 if pl and chk % 15 == 1 and St.city is None:              # 12-04 (2.3.8): 장면 번호가 없는 동안 0.25초마다(연결 첫 순간 포함) 지난번 자리를 가볍게 봄
                     good, loading = city_probe(p)                          #   (예전엔 붙는 순간 한 번만 봐서, 그때 로딩 중(0)이면 전체 다시 찾기 13~15초를 기다렸음)
                     if good and sorted(good) != sorted(St.city_addrs):
@@ -882,20 +941,29 @@ def worker():
                     med = np.median(v[ok], 0); nowt = time.time()
                     # 12-02 (2.3.5): listenerPos 가 멈췄는데(마지막 변화 뒤) 몸 위치만 움직여 5m 넘게 벌어지면 몸 위치를 보냄
                     #   (날아다니는 탈것에서 listenerPos 가 20초 넘게 멈춘 일 · 사이트 지도가 안 따라감) · 둘이 다시 가까워지면 listenerPos 로
+                    # 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춘 채
+                    #   정상 값으로 읽혀 「연결됨」인데 지도가 안 움직였음(트래커를 다시 켜도 같은 값) · 2.3.5 대체 좌표는 경로가 끊겨 못 썼음 → 새 body_pos 로 같은 규칙 적용
                     use = med
-                    bv = np.array(p.f3(bd['a']), np.float32) if bd['a'] and plausible(p.f3(bd['a'])) else None
+                    b = pl.body_pos(p) if pl else None
+                    bv = np.array(b, np.float32) if b is not None else None
+                    if bv is not None and not bd['a']:
+                        bd['a'] = True; diag.log('body', ok=True, late=True)
                     if bd['lp'] is None or np.any(np.abs(med - bd['lp']) > 0.01):
                         bd['lp'] = med.copy(); bd['lp_at'] = nowt
-                        bd['off'] = (bv - med) if bv is not None and np.hypot(*(bv - med)[[0, 2]]) < BODY_NEAR else None   # 몸 위치 − listenerPos (보통 1~2m)
+                        if bv is not None and np.hypot(*(bv - med)[[0, 2]]) < BODY_NEAR:
+                            bd['off'] = bv - med                            # 몸 위치 − listenerPos (보통 1~2m · 멀면 지난 값 유지)
                         bd['b0'] = bv
-                    if bv is not None and bd.get('off') is not None and bd.get('b0') is not None:
+                    if bv is not None and bd['b0'] is None:
+                        bd['b0'] = bv                                       # 몸 위치가 나중에 읽히기 시작한 경우
+                    if bv is not None:
                         # listenerPos 가 0.5초 넘게 그대로인데 몸 위치가 그때 자리에서 2m 넘게 움직였으면 → 몸 위치 − 그때 차이를 보냄(점이 튀지 않게)
+                        #   차이를 모르면(멈춘 채로 연결됨) 몸 위치 그대로
                         moved = float(np.hypot(*(bv - bd['b0'])[[0, 2]]))
                         on = bd['on'] or (nowt - bd['lp_at'] > 0.5 and moved > 2.0)
                         if on != bd['on']:
-                            bd['on'] = on; diag.log('body', on=on, moved=round(moved, 1), still=round(nowt - bd['lp_at'], 1))
+                            bd['on'] = on; diag.log('body', on=on, moved=round(moved, 1), still=round(nowt - bd['lp_at'], 1), off=bd['off'] is not None)
                         if on:
-                            use = bv - bd['off']
+                            use = bv - bd['off'] if bd['off'] is not None else bv
                     elif bd['on']:
                         bd['on'] = False; diag.log('body', on=False, why='몸 위치 없음')
                     if bd['on'] and nowt - bd['lp_at'] < 0.05:             # listenerPos 가 다시 움직이면 원래대로

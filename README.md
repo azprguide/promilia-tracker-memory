@@ -28,6 +28,7 @@
 | 값 | 위치 | 설명 |
 |---|---|---|
 | 캐릭터 좌표 | `Lens.Gameplay.Modules.BigWorld.PlayerEntityManageSystem.m_listenerPos` (Vector3) | 게임이 매 프레임 플레이어 위치로 갱신하는 소리 청취 위치 |
+| 캐릭터 몸 위치 (2.4.4~) | 같은 객체의 `m_controllingGameObject` → Unity GameObject 첫 컴포넌트(Transform)의 월드 위치 | 위 좌표가 멈췄을 때(게임 안 사진 촬영 뒤 · 날아다니는 탈것) 대신 보냄 |
 | 지역(장면) 번호 | `Lens.Gameplay.Modules.WorldSceneLayer.WorldSceneLayerManager.m_CurrentCityId` (int) | 게임 표 `world_city`의 번호와 같음 (100 새싹 골짜기 · 101 플리스 성방 · 200 샤루루 마을 …) |
 
 찾는 순서는 이렇습니다.
