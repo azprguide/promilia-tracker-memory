@@ -21,7 +21,7 @@ import numpy as np
 import diag                     # 진단 로그 (11-27 · 화면 인식 트래커와 같은 모듈 · 동의했을 때만 이 PC 에 기록)
 
 APP = '프로밀리아 모험맵 트래커 - 메모리'   # 12-09 (2.4.6 · 사용자 지시): 「맵스 트래커」 → 「모험맵 트래커」 (exe 파일 이름 · 저장소 · 중복 실행 확인 이름은 그대로 — 업데이트가 이어지게)
-VER = '2.4.6'   # 12-09 (2.4.6 · 사용자 지시 「트래커 오류 시 보안 프로그램을 종료 후 사용하라는 안내 + 지금 작동 중인 보안 프로그램 표시」): 메모리 읽기가 오류 5 로 막힌 채 찾기가 끝나면 표식 · 움직임 단계로 넘어가지 않고 창에 경고 카드(안내 + 실행 중인 보안 프로그램 · Windows 기본 보안 제외) · 지도 안내 줄에도 같은 목록 · 1초마다 가볍게 다시 읽어 풀리면 바로 다시 찾음 · (2.4.5) 12-07 (2.4.5 · 사용자 지시 「보안 프로그램이 연결을 끊을 수 있으니 메모리 · 돌아가는 프로그램 · Windows 보안 환경까지 로그로」): 진단 로그 수집 범위 — 켤 때 한 번 + 메모리 읽기가 처음 막힌(오류 5) 순간: 정해 둔 이름 목록의 보안 프로그램만 · Windows 보안 설정(메모리 무결성 · 가상화 기반 보안 · 취약 드라이버 차단 · 스마트 앱 컨트롤 · UAC · Defender 실시간 보호) · 등록된 백신 이름 · 게임 보호 수준 · 게임 · PC 메모리 · 막힌 뒤 새로 연결해 다시 읽어 본 결과 · 처음 막힌 시각 · 풀린 시각 · 안내가 바뀌어 동의를 다시 물음 · (2.4.4) 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵이 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춰도 「연결됨」인 채 같은 좌표만 보냈음 → 캐릭터 몸 위치(Unity Transform 월드 위치 · body_pos)를 새로 읽어, listenerPos 가 0.5초 넘게 그대로인데 몸이 2m 넘게 움직이면 몸 위치를 보냄(멈춘 채로 다시 켜도 동작) · 2.3.5 대체 좌표 경로가 지금 게임에서 끊겨 있던 것 교체 · (2.4.3) 12-06 (2.4.3 ·사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
+VER = '2.4.7'   # 12-09 (2.4.7 · 사용자 지시 「메모리 트래커도 인식 성공 / 실패 익명으로 우리 사이트에 통계 보내게」): 게임 한 번 켤 때마다 처음 연결되면 성공 1번 · 실패는 이유(관리자 권한 없음 · 게임 열기 거부 · 메모리 읽기 막힘 · 좌표 못 찾음 · 10분 넘게 연결 안 됨)마다 1번 — 버전 · 찾은 방식 · 실행 중인 보안 프로그램 제품 이름만 익명으로 사이트(/api/tracker/stats)에 보냄 · 설정에서 끌 수 있음 (ms_report) · (2.4.6) 12-09 (2.4.6 · 사용자 지시 「트래커 오류 시 보안 프로그램을 종료 후 사용하라는 안내 + 지금 작동 중인 보안 프로그램 표시」): 메모리 읽기가 오류 5 로 막힌 채 찾기가 끝나면 표식 · 움직임 단계로 넘어가지 않고 창에 경고 카드(안내 + 실행 중인 보안 프로그램 · Windows 기본 보안 제외) · 지도 안내 줄에도 같은 목록 · 1초마다 가볍게 다시 읽어 풀리면 바로 다시 찾음 · (2.4.5) 12-07 (2.4.5 · 사용자 지시 「보안 프로그램이 연결을 끊을 수 있으니 메모리 · 돌아가는 프로그램 · Windows 보안 환경까지 로그로」): 진단 로그 수집 범위 — 켤 때 한 번 + 메모리 읽기가 처음 막힌(오류 5) 순간: 정해 둔 이름 목록의 보안 프로그램만 · Windows 보안 설정(메모리 무결성 · 가상화 기반 보안 · 취약 드라이버 차단 · 스마트 앱 컨트롤 · UAC · Defender 실시간 보호) · 등록된 백신 이름 · 게임 보호 수준 · 게임 · PC 메모리 · 막힌 뒤 새로 연결해 다시 읽어 본 결과 · 처음 막힌 시각 · 풀린 시각 · 안내가 바뀌어 동의를 다시 물음 · (2.4.4) 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵이 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춰도 「연결됨」인 채 같은 좌표만 보냈음 → 캐릭터 몸 위치(Unity Transform 월드 위치 · body_pos)를 새로 읽어, listenerPos 가 0.5초 넘게 그대로인데 몸이 2m 넘게 움직이면 몸 위치를 보냄(멈춘 채로 다시 켜도 동작) · 2.3.5 대체 좌표 경로가 지금 게임에서 끊겨 있던 것 교체 · (2.4.3) 12-06 (2.4.3 ·사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
 # 새 버전을 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
 # promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 확인하지 않음 · 업데이트는 알림만(강제 업데이트 없음)
 # 11-27: 화면 인식 트래커와 같은 저장소를 써도 섞이지 않게 이 트래커는 'mem-' 으로 시작하는 태그(mem-1.2.0)만 새 버전으로 봄
@@ -261,7 +261,7 @@ def sec_procs():
 # ---------- 12-09 (2.4.6 · 사용자 지시 「트래커 오류 시 보안 프로그램을 종료 후 사용하라는 안내 + 지금 작동 중인 보안 프로그램을 띄워 줘」) ----------
 # 진단 2건(12-08): 연결 0.3~0.5초 뒤부터 읽기가 전부 오류 5 인데 창에는 「게임이 켜지는 중」 · 「캐릭터를 달려 주세요」만 번갈아 보였음
 #   → 읽기가 막힌 채(오류 5 가 이어지고 한 번도 안 풀림) 찾기가 끝나면 표식 · 움직임 단계로 넘어가지 않고 안내 + 지금 도는 보안 프로그램(SEC_NAMES 이름표에 있는 것만)
-#   Windows 기본 보안(Defender · 보안 센터)은 목록에 넣지 않음(끄라고 안내하지 않음) · 무엇이 막는지 단정하지 않는 문구 · 목록은 이 창 · 지도에만 보이고 따로 보내지 않음
+#   Windows 기본 보안(Defender · 보안 센터)은 목록에 넣지 않음(끄라고 안내하지 않음) · 무엇이 막는지 단정하지 않는 문구 · 목록은 이 창 · 지도에 보임 (2.4.7~: 익명 통계를 켜 두면 제품 이름만 성공 · 실패와 함께 보냄 · 아래 ms_report)
 SEC_KEEP = {'msmpeng.exe', 'nissrv.exe', 'mssense.exe', 'securityhealthservice.exe'}
 SEC_MSG = '게임 메모리 읽기가 막혔어요 — 보안 프로그램을 종료한 뒤 「다시 찾기」를 눌러 주세요'
 BLOCK_N = 20                            # 오류 5 가 이만큼 이어지면(사이에 성공 없이) 막힌 것으로 봄
@@ -302,6 +302,61 @@ def blocked_wait(p, stop):
             diag.log('sec_notice', cleared=True); break
         time.sleep(1)
     St.secblock = None; St.error = ''
+
+
+# ---------- 12-09 (2.4.7 · 사용자 지시 「메모리 트래커도 인식 성공 / 실패 익명으로 우리 사이트에 통계 보내게」) ----------
+# 게임 한 번 켤 때(게임 프로세스 하나)마다: 처음 연결되면 성공 1번, 실패는 이유마다 1번씩만 → 이미지 트래커와 같은 주소(/api/tracker/stats · kind 'mem')
+# 보내는 것: 트래커 버전 · 성공 / 실패 이유 · 찾은 방식 · 그때 실행 중인 보안 프로그램 제품 이름(SEC_NAMES 이름표에 있는 것만 · Windows 기본 보안 제외)
+# 보내지 않는 것: 좌표 · 장면 · 계정 · PC 이름 · 다른 프로그램 이름 · 고유 번호(같은 PC 를 알아볼 수 있는 값 없음)
+# 설정 → 「연결 성공 · 실패 익명으로 보내기」를 끄면 보내지 않음(promilia-tracker.json 의 "stats": false)
+STATS_URL = os.environ.get('PG_STATS') or 'https://azprguide.xyz/api/tracker/stats'   # 시험할 땐 PG_STATS 로 로컬 서버 (운영에 쓰지 않게)
+STUCK_SEC = 600                         # 게임이 켜진 뒤 이만큼 지나도 한 번도 연결 안 되면 「10분 넘게 연결 안 됨」(그때 창 상태별로 나눔)
+STUCK_WHY = {'wait': '10분 넘게 연결 안 됨 (대기)', 'search': '10분 넘게 연결 안 됨 (찾는 중)', 'motion': '10분 넘게 연결 안 됨 (움직임)'}
+
+
+class MS:                               # 지금 게임(프로세스) 한 번의 보고 상태
+    pid = None; t0 = 0.0; ok = False; sent = set(); new = True
+
+
+def ms_begin(pid):
+    if MS.pid != pid:
+        MS.pid, MS.t0, MS.ok, MS.sent, MS.new = pid, time.time(), False, set(), True
+
+
+def ms_report(why=None):
+    """why=None → 연결 성공 · 문자열 → 실패 이유 (게임 한 번에 같은 것은 한 번만 · 뒤에서 보냄 · 실패해도 조용히)"""
+    if not St.cfg.get('stats', True) or MS.pid is None:
+        return
+    key = why or 'ok'
+    if key in MS.sent:
+        return
+    MS.sent.add(key); new = MS.new; MS.new = False
+    if why is None:
+        MS.ok = True
+    method = St.method
+
+    def run():
+        try:
+            sec = sec_shown()
+            body = {'kind': 'mem', 'ver': VER, 'res': 'mem', 'sess': new, 'ok': 0 if why else 1, 'fail': {why: 1} if why else {},
+                    'hi': {} if why else {method or '실시간': 1}, 'sec': {s: 1 for s in sec[:8]} or {'없음': 1}, 'secv': 'fail' if why else 'ok'}
+            import urllib.request, tls
+            req = urllib.request.Request(STATS_URL, data=json.dumps(body, ensure_ascii=False).encode(), method='POST',
+                                         headers={'content-type': 'application/json', 'User-Agent': 'PromiliaTracker/' + VER})
+            tls.urlopen(req, timeout=10).read()
+            diag.log('stats', sent=key)
+        except Exception as e:
+            diag.log('stats', sent=key, err=type(e).__name__)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def ms_watch():
+    """게임이 켜진 채 10분 동안 한 번도 연결되지 않으면 그때 창 상태로 실패 1번 (대기 · 찾는 중 · 움직임)"""
+    while not St.quit:
+        time.sleep(10)
+        if St.game == 'on' and MS.pid and not MS.ok and time.time() - MS.t0 > STUCK_SEC and St.state in STUCK_WHY \
+                and not any(k.startswith('10분') for k in MS.sent):            # 게임 한 번에 한 번만
+            ms_report(STUCK_WHY[St.state])
 
 
 def _reg(path, name):
@@ -1004,11 +1059,13 @@ def worker():
         pid = find_pid()
         if not pid:
             St.game = 'off'; St.pos = None; setstate('nogame', '게임이 켜져 있지 않아요'); diag.once('game', 'game', found=False); time.sleep(2); continue
+        ms_begin(pid)                                                     # 2.4.7 익명 통계: 게임 한 번 = 보고 한 묶음
         try:
             p = Proc(pid)
         except PermissionError as e:
             St.game = 'denied'; St.error = f'게임 메모리를 읽을 수 없어요 (오류 {e}). 트래커를 관리자 권한으로 실행하세요.'
             diag.once('game', 'game', found=True, open=False, err=str(e), admin=is_admin())
+            ms_report('게임 열기 거부 (관리자 권한 있음)' if is_admin() else '관리자 권한 없음')
             setstate('denied', '관리자 권한이 필요해요'); time.sleep(4); continue
         St.game = 'on'; St.error = ''; diag.once('game', 'game', found=True, open=True, admin=is_admin())
         p.rs_reset()
@@ -1045,6 +1102,7 @@ def worker():
                         diag.log('player', ok=True, objs=0, wait=pwait, sec=round(time.time() - t, 1), **DBG, read=p.rs_take())
                     pwait += 1
             if not pl and not stop() and read_blocked(p):                 # 12-09 (2.4.6): 읽기가 막혀 못 찾음 → 표식 · 움직임으로 넘어가지 않고 안내(풀리면 다시 찾음)
+                ms_report('메모리 읽기 막힘 (오류 5)')
                 blocked_wait(p, stop); misses = 0
                 continue
             if pl and not pl.objs:                                      # 12-02: 클래스는 있는데 플레이어 객체가 아직 없음(접속 전 · 로그인 화면) → 잠깐 쉬고 다시
@@ -1082,6 +1140,7 @@ def worker():
             if not addrs:
                 if not stop():
                     diag.log('locate', ok=False, method=St.method, sec=round(time.time() - t, 1), player=bool(pl), debug=St.debug, read=p.rs_take())
+                    ms_report('좌표 못 찾음 (표식 · 움직임까지)')
                     setstate('search', '좌표를 찾지 못했어요. 잠시 후 다시 찾아요'); time.sleep(3)
                 continue
             A = np.array(addrs, np.uint64); bad = 0; chk = 0
@@ -1180,6 +1239,7 @@ def worker():
                     St.pos = tuple(float(x) for x in use); St.since = nowt; bad = 0; bad_at = None
                     if not locked:                                         # 값이 실제로 읽힌 뒤에야 「연결됨」(아래에서 상태를 정함)
                         locked = True
+                        ms_report()                                        # 2.4.7 익명 통계: 게임 한 번에 처음 연결된 때만 보냄
                         if noval:
                             diag.log('value', ok=True, after=noval)
                         noval = 0; bad_max = 2.0
@@ -1340,6 +1400,7 @@ def main():
     threading.Thread(target=server_thread, daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=load_scenes, daemon=True).start()         # 2.3.1: 장면 이름표 (사이트 지도 자료)
+    threading.Thread(target=ms_watch, daemon=True).start()            # 2.4.7: 10분 넘게 연결 안 됨 → 익명 통계 실패 1번
     import relay                                                  # 다른 기기 연결 (2.3.0 · 공용 relay.py · 켜 두었을 때만 사이트 서버에 붙음)
     relay.start(St, pos_msg, VER, diag.log)
     if '--nogui' in sys.argv:
@@ -1357,11 +1418,11 @@ def main():
         gui.App(St, save_cfg, {'app': APP, 'ver': VER, 'port': PORT, 'map': MAP_URL, 'ico': ico, 'admin': is_admin, 'diag': diag,
                                'admin_msg': '관리자 권한으로 실행되지 않았어요. 게임 메모리를 읽으려면 관리자 권한이 필요해요.',
                                'upd': upd, 'repo_url': upd.repo_page(), 'remote': {'new_code': relay.new_code},
-                               'toggles': [('auto', '게임 자동 연결 (켜져 있으면 알아서 연결)'), ('motion', '못 찾으면 움직임으로 찾기 (캐릭터를 달려야 함)')],
+                               'toggles': [('auto', '게임 자동 연결 (켜져 있으면 알아서 연결)'), ('motion', '못 찾으면 움직임으로 찾기 (캐릭터를 달려야 함)'), ('stats', '연결 성공 · 실패 익명으로 보내기')],
                                'gacha_hint': '게임에서 관측 기록 화면을 열면 모여요',
                                'gacha_clear': GHM.clear if GHM else None, 'updated': UPDATED,
                                'game_alive': lambda: St.game != 'off',     # 2.4.1 게임을 끄면 트래커도 종료 (게임 프로그램이 없으면 worker 가 off)
-                               'info': f'웹소켓 ws://127.0.0.1:{PORT} · 연결 허용: azprguide.xyz · azur-promilia.pages.dev\n게임 메모리는 읽기만 해요 (쓰기 · 주입 · 보안 우회 없음)\n다른 기기 연결: 켜 둔 동안만 위치를 사이트 서버(azprguide.xyz)를 거쳐 코드로 연결한 기기에 전달해요 (저장하지 않음)'}).run()
+                               'info': f'웹소켓 ws://127.0.0.1:{PORT} · 연결 허용: azprguide.xyz · azur-promilia.pages.dev\n게임 메모리는 읽기만 해요 (쓰기 · 주입 · 보안 우회 없음)\n다른 기기 연결: 켜 둔 동안만 위치를 사이트 서버(azprguide.xyz)를 거쳐 코드로 연결한 기기에 전달해요 (저장하지 않음)\n익명 통계: 게임마다 연결 성공 · 실패 이유 · 버전 · 실행 중인 보안 프로그램 이름만 azprguide.xyz 로 보내요 (좌표 · 계정 · PC 정보 없음 · 위 설정에서 끌 수 있음)'}).run()
 
 
 if __name__ == '__main__':
