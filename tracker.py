@@ -1,4 +1,4 @@
-"""프로밀리아 맵스 트래커 (2026-11-26) — 포터블 GUI
+"""프로밀리아 모험맵 트래커 (2026-11-26 · 12-09 이름 변경: 맵스 → 모험맵) — 포터블 GUI
 
 게임(AzurPromilia.exe) 메모리를 '읽기만' 해서 캐릭터 좌표를 찾고, 내 PC 안의 웹소켓(ws://127.0.0.1:46822)으로
 프로밀리아 가이드 지도(azprguide.xyz/map)에 보냄. 게임에 쓰기 · 코드 주입 · 보안 우회는 하지 않음.
@@ -20,8 +20,8 @@ import ctypes, ctypes.wintypes as W
 import numpy as np
 import diag                     # 진단 로그 (11-27 · 화면 인식 트래커와 같은 모듈 · 동의했을 때만 이 PC 에 기록)
 
-APP = '프로밀리아 맵스 트래커 - 메모리'
-VER = '2.4.4'   # 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵이 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춰도 「연결됨」인 채 같은 좌표만 보냈음 → 캐릭터 몸 위치(Unity Transform 월드 위치 · body_pos)를 새로 읽어, listenerPos 가 0.5초 넘게 그대로인데 몸이 2m 넘게 움직이면 몸 위치를 보냄(멈춘 채로 다시 켜도 동작) · 2.3.5 대체 좌표 경로가 지금 게임에서 끊겨 있던 것 교체 · (2.4.3) 12-06 (2.4.3 ·사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
+APP = '프로밀리아 모험맵 트래커 - 메모리'   # 12-09 (2.4.6 · 사용자 지시): 「맵스 트래커」 → 「모험맵 트래커」 (exe 파일 이름 · 저장소 · 중복 실행 확인 이름은 그대로 — 업데이트가 이어지게)
+VER = '2.4.6'   # 12-09 (2.4.6 · 사용자 지시 「트래커 오류 시 보안 프로그램을 종료 후 사용하라는 안내 + 지금 작동 중인 보안 프로그램 표시」): 메모리 읽기가 오류 5 로 막힌 채 찾기가 끝나면 표식 · 움직임 단계로 넘어가지 않고 창에 경고 카드(안내 + 실행 중인 보안 프로그램 · Windows 기본 보안 제외) · 지도 안내 줄에도 같은 목록 · 1초마다 가볍게 다시 읽어 풀리면 바로 다시 찾음 · (2.4.5) 12-07 (2.4.5 · 사용자 지시 「보안 프로그램이 연결을 끊을 수 있으니 메모리 · 돌아가는 프로그램 · Windows 보안 환경까지 로그로」): 진단 로그 수집 범위 — 켤 때 한 번 + 메모리 읽기가 처음 막힌(오류 5) 순간: 정해 둔 이름 목록의 보안 프로그램만 · Windows 보안 설정(메모리 무결성 · 가상화 기반 보안 · 취약 드라이버 차단 · 스마트 앱 컨트롤 · UAC · Defender 실시간 보호) · 등록된 백신 이름 · 게임 보호 수준 · 게임 · PC 메모리 · 막힌 뒤 새로 연결해 다시 읽어 본 결과 · 처음 막힌 시각 · 풀린 시각 · 안내가 바뀌어 동의를 다시 물음 · (2.4.4) 12-06 (2.4.4 · 사용자 제보 「전망 지점 · 우미 찍기 등 게임 안 사진 촬영 뒤 모험맵이 멈춤」): 촬영 뒤 listenerPos 가 촬영 자리에 멈춰도 「연결됨」인 채 같은 좌표만 보냈음 → 캐릭터 몸 위치(Unity Transform 월드 위치 · body_pos)를 새로 읽어, listenerPos 가 0.5초 넘게 그대로인데 몸이 2m 넘게 움직이면 몸 위치를 보냄(멈춘 채로 다시 켜도 동작) · 2.3.5 대체 좌표 경로가 지금 게임에서 끊겨 있던 것 교체 · (2.4.3) 12-06 (2.4.3 ·사용자 지시 「좌표 못 찾는 문의 — 로그 수집 범위 넓혀」): 진단 로그에 좌표 찾기 단계별 결과(클래스 · 필드 · 객체 · 표식 · 움직임 후보 수 · 읽기 실패 · 오류 번호) · 게임 설치 위치 · 파일 크기 · 날짜 · 메모리 영역 크기 · 창 안내 바뀜 · 클래스 정보를 못 찾으면 읽기 전용 개인 메모리까지 한 번 더 찾음 · 수집 안내가 바뀌어 동의를 다시 물음 · 사용자 이름이 admin 인 PC 에서 로그 칸 이름이 가려지던 것 고침 · (2.4.2) 12-06 (2.4.2 · 사용자 지시): 트래커 안에서 업데이트 — 켤 때 새 버전이 있으면 창에 GitHub 릴리스 본문을 그대로 보여 주고 「업데이트」(받아서 해시 확인 · 바꿔 끼우고 다시 켬) · 「그대로 사용」 (updater.py · gui.py) · (2.4.1) 12-05 (2.4.1 · 사용자 지시): 관측 기록 카드에 빨간 「관측 기록 삭제하기」(이 PC 의 기록 파일을 비움 — 잘못 읽힌 기록이 사이트에 중복으로 들어가는 것 방지) · 게임을 끄면 트래커도 자동 종료(고급 설정에서 끌 수 있음) · (2.4.0) 12-05 (2.4.0) 두 트래커 함께 배포(사용자 지시): exe 이름 PromiliaTracker_memory.exe · 창 위 제목 「프로밀리아 맵스 트래커 - 메모리」 · 두 트래커 버전 2.4.0 으로 맞춤 · 업데이트 확인 저장소를 azprguide/promilia-tracker-memory 로 옮김 · 12-04 (2.3.8) 관측 기록: 10연 안 순번을 뒤집어 보냄(게임 기록 목록은 10연 안에서도 최근이 위 · gacha_history.on_message · 메시지 v 3) ·지역 이동 · 포탈(로딩 화면) 뒤 내 위치가 늦던 것: 로딩 중(장면 번호 0)엔 좌표를 보내지 않고 「장면을 옮기는 중」으로 기다림(사이트가 장면 번호 없는 좌표로 엉뚱한 지도에 갔다 오던 것) · 장면 번호가 없는 동안 지난번 장면 자리를 0.25초마다 확인해 새 장면 번호를 바로 씀(예전엔 다시 붙는 순간 한 번만 봐서 로딩 중이면 메모리 전체 다시 찾기 13~15초) · 로딩 중엔 전체 다시 찾기를 하지 않고, 확인 훑기는 같은 자리를 한 번 확인한 뒤엔 생략(장면 이동마다 13초씩 메모리를 훑던 것) · 12-03 (2.3.7) 던전(다른 지역 · 지도 없는 곳)에 다녀오면 「연결됨 ↔ 찾는 중」이 끝없이 반복되던 것의 원인 고침: 플레이어 객체가 메모리 영역의 마지막 쪽에 만들어지면 좌표 읽기(쪽 + 16바이트)가 통째로 실패했음 → 그 쪽만 다시 읽음 · 12-03 (2.3.6)「좌표 연결됨 ↔ 좌표를 찾는 중」 무한 반복 고침: 게임이 좌표 값을 주지 않는 화면(일부 던전 · 컷신 · 로딩)에서는 값이 실제로 읽힐 때까지 「연결됨」으로 바꾸지 않고 한 상태로 기다림(다시 찾기 간격 2 → 4 → … 30초) · 12-02 (2.3.5) 두 번째 좌표: 날아다니는 탈것 등에서 listenerPos 가 멈추면(연결됐는데 사이트 지도가 안 움직임) 캐릭터 몸 위치를 대신 보냄 · 장면 이동 뒤 지난번 장면 번호 자리를 먼저 다시 써서 지도가 바로 따라감 · 12-02 (2.3.4) 장면 번호 다시 찾기: 다시 연결될 때 장면 객체가 로딩 중이라 못 찾으면 연결된 뒤 따로 다시 찾음(예전엔 장면 없이 좌표만 보내 사이트 지도가 안 따라감) · 다시 찾기는 플레이어만 찾으면 멈춤(10초 → 1초) · 12-02 (2.3.3) 빨리 붙기: 클래스 정보를 자기 자신을 가리키는 모양으로 바로 찾음(이름 글자 전체 훑기 21초 → 1~2초) · 가짜 플레이어 객체를 거름(30초 기다렸다 다시 찾기 반복 없앰) · 같은 게임 동안 클래스를 기억하고 지난 객체 자리 근처부터 찾음 — 월드에서 처음 연결 28초+ → 약 5초 · 다시 찾기 약 1초 · 12-02: 인증서 목록(certifi)을 함께 씀(tls.py · 장소 이름표 · 업데이트 확인 · 다른 기기 연결) · 11-30: 창의 장소 이름을 사이트 지도 자료의 장면 이름표로 (지도 없는 던전도 이름) · 11-28: 화면 인식 트래커와 버전 번호를 맞춤(1.2.0 → 2.3.0 · 사용자 지시) · 다른 기기 연결(공용 relay.py) · 사이트 글꼴(Noto Serif KR)을 exe 에 넣음
 # 새 버전을 확인할 GitHub 저장소 '계정/저장소' (updater.py · 새 버전은 이 저장소의 Releases 에 올림)
 # promilia-tracker.json 의 "repo" 로 바꿀 수 있음 · 비어 있으면 확인하지 않음 · 업데이트는 알림만(강제 업데이트 없음)
 # 11-27: 화면 인식 트래커와 같은 저장소를 써도 섞이지 않게 이 트래커는 'mem-' 으로 시작하는 태그(mem-1.2.0)만 새 버전으로 봄
@@ -77,6 +77,23 @@ class Proc:
         self.h = k32.OpenProcess(0x1000 | 0x0010, False, pid)        # QUERY_LIMITED_INFORMATION | VM_READ
         if not self.h:
             raise PermissionError(ctypes.get_last_error())
+        self.t_open = self.ok_t = time.time(); self.denied = None      # 12-07 (2.4.5): 읽기가 막힌(오류 5) 순간 · 마지막으로 읽힌 시각
+
+    def _deny(self, addr, n):
+        """12-07 (2.4.5): 읽기가 오류 5(접근 거부)로 막힘 — 처음 막힌 순간에만 기록 + 보안 환경 진단(10분에 한 번까지)"""
+        d = self.denied
+        if d is None:
+            now = time.time()
+            d = self.denied = {'t': now, 'n': 0}
+            diag.log('denied', first=time.strftime('%H:%M:%S', time.localtime(now)), since_open=round(now - self.t_open, 1),
+                     since_ok=round(now - self.ok_t, 1), addr=hex(addr), size=n)
+            if now - _SEC['t'] > 600:
+                _SEC['t'] = now; sec_env_log('denied_env', self)
+        d['n'] += 1
+
+    def _undeny(self):
+        d = self.denied; self.denied = None
+        diag.log('denied_end', sec=round(time.time() - d['t'], 1), fails=d['n'])
 
     def alive(self):
         c = W.DWORD(); return bool(k32.GetExitCodeProcess(self.h, ctypes.byref(c))) and c.value == 259
@@ -98,6 +115,13 @@ class Proc:
     def read(self, addr, n):
         buf = ctypes.create_string_buffer(n); got = ctypes.c_size_t()
         ok = k32.ReadProcessMemory(self.h, ctypes.c_void_p(addr), buf, n, ctypes.byref(got))
+        err = 0 if ok else ctypes.get_last_error()                        # 아래 기록 중에 오류 번호가 바뀌지 않게 먼저 받아 둠
+        if ok:
+            self.ok_t = time.time()
+            if self.denied is not None:
+                self._undeny()
+        elif err == 5:
+            self._deny(addr, n)
         if self.rs is not None and (n >= 0x10000 or not ok):
             r = self.rs
             if n >= 0x10000:
@@ -107,7 +131,7 @@ class Proc:
             elif not ok:
                 r['small_fail'] += 1
             if not ok:
-                e = str(ctypes.get_last_error()); r['err'][e] = r['err'].get(e, 0) + 1
+                e = str(err); r['err'][e] = r['err'].get(e, 0) + 1
         return buf.raw[:got.value] if ok or got.value else b''
 
     def f3(self, a):
@@ -202,6 +226,184 @@ def game_info(p):
     except Exception as e:
         info['err'] = f'{type(e).__name__}: {e}'
     return info
+
+
+# ---------- 12-07 (2.4.5 · 사용자 지시 「보안 프로그램이 연결을 끊을 수 있으니 메모리 · 돌아가는 프로그램 · Windows 보안 환경까지 로그로」) ----------
+# 「연동 안 됨」 문의 2건: 읽기가 처음엔 되다가 Windows 오류 5(접근 거부)로 전부 막힘 — 무엇이 막는지 근거가 없어 진단만 넓힘(원인 단정 · 우회 없음)
+# 남기는 것: 켤 때 한 번(평소 상태) + 읽기가 처음 막힌 순간 — 아래 이름 목록에 있는 보안 프로그램만(전체 프로세스 목록은 남기지 않음) ·
+#   Windows 보안 설정 · 등록된 백신 이름 · 게임 보호 수준 · 메모리 · 새로 연결해 다시 읽어 본 결과. 읽기만 · 설정을 바꾸지 않음.
+SEC_NAMES = {
+    'msmpeng.exe': 'Defender', 'nissrv.exe': 'Defender 네트워크 검사', 'mssense.exe': 'Defender for Endpoint', 'securityhealthservice.exe': 'Windows 보안 센터',
+    'v3lite.exe': 'V3 Lite', 'v3l4tray.exe': 'V3', 'v3svc.exe': 'V3', 'asdsvc.exe': 'V3', 'astxsvc.exe': 'AhnLab Safe Transaction',
+    'aysvc.exe': '알약', 'ayagent.aye': '알약', 'alyac.exe': '알약',
+    'avastsvc.exe': 'Avast', 'avgsvc.exe': 'AVG', 'avp.exe': 'Kaspersky', 'ekrn.exe': 'ESET', 'nortonsecurity.exe': 'Norton', 'ns.exe': 'Norton',
+    'mcshield.exe': 'McAfee', 'mfemms.exe': 'McAfee', 'bdagent.exe': 'Bitdefender', 'vsserv.exe': 'Bitdefender', 'bdservicehost.exe': 'Bitdefender',
+    'mbamservice.exe': 'Malwarebytes', 'avguard.exe': 'Avira', 'savservice.exe': 'Sophos', 'coreserviceshell.exe': 'Trend Micro', 'pccntmon.exe': 'Trend Micro',
+    'i3gproc.exe': 'IPinside', 'nosstarter.npe': 'nProtect Online Security', 'gamemon.des': 'nProtect GameGuard', 'gamemon64.des': 'nProtect GameGuard',
+    'sguard64.exe': 'ACE(Anti-Cheat Expert)', 'sguardsvc64.exe': 'ACE(Anti-Cheat Expert)',
+    'easyanticheat.exe': 'EasyAntiCheat', 'easyanticheat_eos.exe': 'EasyAntiCheat', 'beservice.exe': 'BattlEye', 'vgc.exe': 'Vanguard', 'faceitservice.exe': 'FACEIT',
+}
+_SEC = {'t': 0.0}                       # 막힘 진단을 마지막으로 남긴 시각 (10분에 한 번까지)
+_NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+
+
+def sec_procs():
+    """지금 실행 중인 것 중 SEC_NAMES 에 있는 이름만 → {'이름': '제품'} (다른 프로그램 이름은 남기지 않음)"""
+    try:
+        out = subprocess.run(['tasklist', '/FO', 'CSV', '/NH'], capture_output=True, text=True, encoding='mbcs', errors='replace',
+                             timeout=15, creationflags=_NOWIN).stdout or ''
+        names = {ln.split('","')[0].strip('"').lower() for ln in out.splitlines() if ln.startswith('"')}
+        return {n: SEC_NAMES[n] for n in sorted(names & set(SEC_NAMES))}
+    except Exception as e:
+        return {'err': type(e).__name__}
+
+
+# ---------- 12-09 (2.4.6 · 사용자 지시 「트래커 오류 시 보안 프로그램을 종료 후 사용하라는 안내 + 지금 작동 중인 보안 프로그램을 띄워 줘」) ----------
+# 진단 2건(12-08): 연결 0.3~0.5초 뒤부터 읽기가 전부 오류 5 인데 창에는 「게임이 켜지는 중」 · 「캐릭터를 달려 주세요」만 번갈아 보였음
+#   → 읽기가 막힌 채(오류 5 가 이어지고 한 번도 안 풀림) 찾기가 끝나면 표식 · 움직임 단계로 넘어가지 않고 안내 + 지금 도는 보안 프로그램(SEC_NAMES 이름표에 있는 것만)
+#   Windows 기본 보안(Defender · 보안 센터)은 목록에 넣지 않음(끄라고 안내하지 않음) · 무엇이 막는지 단정하지 않는 문구 · 목록은 이 창 · 지도에만 보이고 따로 보내지 않음
+SEC_KEEP = {'msmpeng.exe', 'nissrv.exe', 'mssense.exe', 'securityhealthservice.exe'}
+SEC_MSG = '게임 메모리 읽기가 막혔어요 — 보안 프로그램을 종료한 뒤 「다시 찾기」를 눌러 주세요'
+BLOCK_N = 20                            # 오류 5 가 이만큼 이어지면(사이에 성공 없이) 막힌 것으로 봄
+
+
+def sec_shown():
+    """창에 보일 보안 프로그램 제품 이름 (Windows 기본 보안 제외 · 같은 제품은 한 번)"""
+    r = sec_procs()
+    return [] if 'err' in r else sorted({v for k, v in r.items() if k not in SEC_KEEP})
+
+
+def read_blocked(p):
+    return p.denied is not None and p.denied['n'] >= BLOCK_N
+
+
+def probe_read(p):
+    """처음 보이는 읽을 수 있는 메모리 한 쪽만 가볍게 읽어 봄 (막힘이 풀렸는지) — 성공하면 p.read 가 막힘 기록도 풂"""
+    m = MBI(); a = 0
+    while a < 0x7FFFFFFFFFFF and k32.VirtualQueryEx(p.h, ctypes.c_void_p(a), ctypes.byref(m), ctypes.sizeof(m)):
+        if m.State == 0x1000 and (m.Protect & 0xFF) in (0x02, 0x04, 0x20, 0x40) and not (m.Protect & 0x100):
+            return len(p.read(m.BaseAddress, 0x100)) == 0x100
+        a = m.BaseAddress + m.RegionSize
+    return False
+
+
+def blocked_wait(p, stop):
+    """읽기가 막힌 동안: 안내 + 보안 프로그램 목록(5초마다 새로) · 1초마다 가볍게 다시 읽어 봄 → 풀리거나 「다시 찾기」면 돌아가 다시 찾음"""
+    shown = None; last = 0.0
+    while not stop() and not St.reacquire.is_set():
+        if time.time() - last > 5:
+            last = time.time(); progs = sec_shown()
+            if progs != shown:
+                shown = progs; diag.log('sec_notice', progs=progs)
+            St.secblock = progs
+            St.error = '게임 메모리 읽기가 막혔어요 (Windows 오류 5). ' + (('실행 중인 보안 프로그램: ' + ', '.join(progs)) if progs else '알려진 보안 프로그램은 찾지 못했어요')
+            setstate('denied', SEC_MSG)
+        if probe_read(p):
+            diag.log('sec_notice', cleared=True); break
+        time.sleep(1)
+    St.secblock = None; St.error = ''
+
+
+def _reg(path, name):
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return None
+
+
+_PS_SEC = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8;$o=@{};"
+           "try{$m=Get-MpComputerStatus -ErrorAction Stop;$o.defender=@{rtp=$m.RealTimeProtectionEnabled;behavior=$m.BehaviorMonitorEnabled;"
+           "tamper=$m.IsTamperProtected;mode=$m.AMRunningMode;ver=$m.AMProductVersion}}catch{$o.defender_err=$_.Exception.GetType().Name};"
+           "try{$o.av=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop|%{@{name=$_.displayName;state=('{0:X6}' -f $_.productState)}})}"
+           "catch{$o.av_err=$_.Exception.GetType().Name};"
+           "try{$d=Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop;"
+           "$o.deviceguard=@{vbs=$d.VirtualizationBasedSecurityStatus;running=@($d.SecurityServicesRunning)}}catch{};"
+           "$o|ConvertTo-Json -Compress -Depth 4")
+
+
+def win_security():
+    """Windows 보안 설정(읽기만): 메모리 무결성 · 가상화 기반 보안 · 취약 드라이버 차단 · 스마트 앱 컨트롤 · UAC · Defender 실시간 보호 · 등록된 백신"""
+    r = {'memory_integrity': _reg(r'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity', 'Enabled'),
+         'vbs': _reg(r'SYSTEM\CurrentControlSet\Control\DeviceGuard', 'EnableVirtualizationBasedSecurity'),
+         'driver_blocklist': _reg(r'SYSTEM\CurrentControlSet\Control\CI\Config', 'VulnerableDriverBlocklistEnable'),
+         'smart_app_control': _reg(r'SYSTEM\CurrentControlSet\Control\CI\Policy', 'VerifiedAndReputablePolicyState'),
+         'uac': _reg(r'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', 'EnableLUA'),
+         'defender_policy_rtp_off': _reg(r'SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection', 'DisableRealtimeMonitoring')}
+    try:
+        out = (subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', _PS_SEC], capture_output=True, text=True,
+                              encoding='utf-8', errors='replace', timeout=30, creationflags=_NOWIN).stdout or '').strip()
+        if out:
+            r.update(json.loads(out))
+    except Exception as e:
+        r['ps_err'] = type(e).__name__
+    return {k: v for k, v in r.items() if v is not None}
+
+
+def proc_mem(p):
+    """게임 보호 수준(PPL 여부) · 게임이 쓰는 메모리 · PC 메모리 (지금 값)"""
+    r = {}
+    try:
+        lv = W.DWORD()
+        k32.GetProcessInformation.argtypes = [W.HANDLE, ctypes.c_int, ctypes.c_void_p, W.DWORD]
+        if k32.GetProcessInformation(p.h, 7, ctypes.byref(lv), 4):        # ProcessProtectionLevelInfo · 0xFFFFFFFE = 보호 없음
+            r['protect'] = 'none' if lv.value == 0xFFFFFFFE else hex(lv.value)
+        else:
+            r['protect_err'] = ctypes.get_last_error()
+
+        class PMC(ctypes.Structure):
+            _fields_ = [('cb', W.DWORD), ('faults', W.DWORD)] + [(n, ctypes.c_size_t) for n in ('peak_ws', 'ws', 'qpp', 'qp', 'qnpp', 'qnp', 'pagefile', 'peak_pagefile', 'private')]
+        pmc = PMC(); pmc.cb = ctypes.sizeof(PMC)
+        psapi = ctypes.WinDLL('psapi', use_last_error=True)
+        psapi.GetProcessMemoryInfo.argtypes = [W.HANDLE, ctypes.c_void_p, W.DWORD]
+        if psapi.GetProcessMemoryInfo(p.h, ctypes.byref(pmc), pmc.cb):
+            r['game_ws_gb'] = round(pmc.ws / 2 ** 30, 2); r['game_private_gb'] = round(pmc.private / 2 ** 30, 2)
+        g = game_info(p)
+        r.update({k: g[k] for k in ('ram_gb', 'ram_free_gb', 'up_min') if k in g})
+    except Exception as e:
+        r['err'] = f'{type(e).__name__}: {e}'
+    return r
+
+
+def retry_read(p):
+    """막힌 뒤 새로 연결해(같은 권한 · 읽기 전용) 처음 보이는 메모리 한 쪽을 다시 읽어 봄 — 원래 연결과 새 연결 결과를 같이"""
+    r = {'alive': p.alive()}
+    h = k32.OpenProcess(0x1000 | 0x0010, False, p.pid)
+    if not h:
+        r['open'] = ctypes.get_last_error(); return r
+    r['open'] = 'ok'
+    try:
+        m = MBI(); a = 0; addr = None
+        while a < 0x7FFFFFFFFFFF and k32.VirtualQueryEx(h, ctypes.c_void_p(a), ctypes.byref(m), ctypes.sizeof(m)):
+            if m.State == 0x1000 and (m.Protect & 0xFF) in (0x02, 0x04, 0x20, 0x40) and not (m.Protect & 0x100):
+                addr = m.BaseAddress; break
+            a = m.BaseAddress + m.RegionSize
+        if addr is None:
+            r['query'] = ctypes.get_last_error(); return r
+        for key, hh in (('new', h), ('old', p.h)):
+            buf = ctypes.create_string_buffer(0x100); got = ctypes.c_size_t()
+            ok = k32.ReadProcessMemory(hh, ctypes.c_void_p(addr), buf, 0x100, ctypes.byref(got))
+            r[key] = 'ok' if ok else ctypes.get_last_error()
+    finally:
+        k32.CloseHandle(h)
+    return r
+
+
+def sec_env_log(kind, p=None, **kw):
+    """보안 환경 진단 한 줄 (느린 조회가 있어 따로 도는 스레드에서) — kind: 'sec_env'(켤 때) · 'denied_env'(막힌 순간)"""
+    if not diag.S['on']:
+        return
+
+    def run():
+        d = dict(kw)
+        if p is not None and kind == 'denied_env':
+            d['retry'] = retry_read(p)
+        d['procs'] = sec_procs(); d['win'] = win_security(); d['admin'] = is_admin()
+        if p is not None:
+            d.update(proc_mem(p))
+        diag.log(kind, **d)
+    threading.Thread(target=run, daemon=True).start()
 
 
 def plausible(v):
@@ -730,6 +932,7 @@ class St:
     clients = 0
     server = 'off'           # off · on · error
     error = ''
+    secblock = None          # 12-09 (2.4.6): 메모리 읽기가 막힌 동안 창 · 지도에 보일 보안 프로그램 이름 목록 (막히지 않았으면 None)
     reacquire = threading.Event()
     reconnect = threading.Event()
     quit = False
@@ -811,6 +1014,8 @@ def worker():
         p.rs_reset()
         if diag.S['on']:                                                  # 12-06 (2.4.3 진단): 게임 설치 위치 · 파일 크기 · 날짜 · 켠 뒤 지난 시간 · 메모리 영역 크기 (게임마다 한 번)
             diag.once('game_info', 'game_info', pid=pid, **game_info(p), mem=mem_map(p))
+            if not _SEC.get('base'):                                      # 12-07 (2.4.5): 평소 보안 환경 한 번(막혔을 때와 비교용)
+                _SEC['base'] = True; sec_env_log('sec_env', p)
         pwait = 0
         stop = lambda: St.quit or not p.alive() or St.reconnect.is_set()
         misses = 0
@@ -839,7 +1044,10 @@ def worker():
                     if pwait % 20 == 0:
                         diag.log('player', ok=True, objs=0, wait=pwait, sec=round(time.time() - t, 1), **DBG, read=p.rs_take())
                     pwait += 1
-            if pl and not pl.objs:                                        # 12-02: 클래스는 있는데 플레이어 객체가 아직 없음(접속 전 · 로그인 화면) → 잠깐 쉬고 다시
+            if not pl and not stop() and read_blocked(p):                 # 12-09 (2.4.6): 읽기가 막혀 못 찾음 → 표식 · 움직임으로 넘어가지 않고 안내(풀리면 다시 찾음)
+                blocked_wait(p, stop); misses = 0
+                continue
+            if pl and not pl.objs:                                      # 12-02: 클래스는 있는데 플레이어 객체가 아직 없음(접속 전 · 로그인 화면) → 잠깐 쉬고 다시
                 misses = 0
                 if not stop():
                     setstate('wait', '게임에 들어가면 연결돼요 (로딩 · 로비 화면)'); time.sleep(2)
@@ -1031,6 +1239,9 @@ async def read_frame(r):
 def pos_msg():
     """지도에 보내는 위치 메시지 (이 PC 의 지도 연결 · 다른 기기 연결 공용)"""
     msg = {'t': 'pos', 'app': 'promilia-tracker', 'v': 1, 'state': St.state, 'msg': St.msg}
+    if St.state == 'denied' and St.secblock is not None:                # 12-09 (2.4.6): 지도의 안내 줄에도 지금 도는 보안 프로그램
+        msg['msg'] = St.msg + (' · 실행 중인 보안 프로그램: ' + ', '.join(St.secblock) if St.secblock else '')
+        msg['sec'] = St.secblock
     if GHM:
         msg['gacha'] = St.gacha_count
     if St.state == 'lock' and St.pos and time.time() - St.since < 2:
@@ -1106,7 +1317,7 @@ def single_instance():
     h = k.CreateMutexW(None, False, 'Local\\PromiliaMapsTracker')
     err = ctypes.get_last_error()
     if (h and err == 183) or (not h and err == 5):                 # 이미 있음 · (권한이 다른 쪽이 만든 것) 접근 거부
-        ctypes.windll.user32.MessageBoxW(None, '프로밀리아 맵스 트래커가 이미 켜져 있어요.\n작업 표시줄에서 열려 있는 트래커를 사용해 주세요.', APP, 0x40)
+        ctypes.windll.user32.MessageBoxW(None, '프로밀리아 모험맵 트래커가 이미 켜져 있어요.\n작업 표시줄에서 열려 있는 트래커를 사용해 주세요.', APP, 0x40)
         return None
     return h                                                        # 끝날 때까지 쥐고 있음
 

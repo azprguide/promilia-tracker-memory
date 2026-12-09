@@ -390,6 +390,26 @@ class App:
             rrect(cv, P(x1), P(y), P(x2), P(y + 40), P(R), fill=C['grn_bg'], outline='')
             cv.create_text(P(x1 + 18), P(y + 20), text=f"v{self.meta['ver']} 으로 업데이트했어요", anchor='w', fill=C['grn'], font=self.font(13, True))
             y += 52
+        # 12-09 (메모리 트래커 2.4.6 · 사용자 지시): 게임 메모리 읽기가 막힌 동안 — 안내 + 지금 도는 보안 프로그램(S.secblock · 이 트래커가 정한 이름표에 있는 것만)
+        #   S.secblock 이 None 이면 그리지 않음(화면 인식 트래커는 이 값이 없음)
+        sb = getattr(S, 'secblock', None)
+        if sb is not None:
+            top = y
+            rid = rrect(cv, P(x1), P(y), P(x2), P(y + 10), P(R), fill=C['card'], outline=C['warn'])
+            cv.create_text(P(x1 + 18), P(y + 26), text='게임 메모리 읽기가 막혔어요', anchor='w', fill=C['warn'], font=self.font(15, True))
+            t = cv.create_text(P(x1 + 18), P(y + 46), text='보안 프로그램이 다른 프로그램의 메모리 읽기를 막는 경우가 있어요. 아래 프로그램을 종료한 뒤 「다시 찾기」를 눌러 주세요. Windows 보안(Defender)은 끄지 마세요.',
+                               anchor='nw', fill=C['tx2'], font=self.font(12), width=P(x2 - x1 - 36))
+            y = cv.bbox(t)[3] / self.k + 10
+            rrect(cv, P(x1 + 18), P(y), P(x2 - 18), P(y + 10), P(RB), fill=C['card2'], outline='', tags='sbl')
+            ly = y + 10
+            cv.create_text(P(x1 + 32), P(ly), text='실행 중인 보안 프로그램', anchor='nw', fill=C['tx3'], font=self.font(11, True)); ly += 22
+            for n in (sb or ['알려진 보안 프로그램은 찾지 못했어요 — 은행 · 결제용 보안 프로그램이 켜져 있으면 종료해 보세요']):
+                t = cv.create_text(P(x1 + 32), P(ly), text=('• ' + n) if sb else n, anchor='nw', fill=C['tx'] if sb else C['tx2'], font=self.font(13, bool(sb)), width=P(x2 - x1 - 64))
+                ly = cv.bbox(t)[3] / self.k + 4
+            cv.delete('sbl'); bid = rrect(cv, P(x1 + 18), P(y), P(x2 - 18), P(ly + 8), P(RB), fill=C['card2'], outline=''); cv.tag_lower(bid)
+            y = ly + 8 + 16
+            cv.delete(rid); rid = rrect(cv, P(x1), P(top), P(x2), P(y), P(R), fill=C['card'], outline=C['warn']); cv.tag_lower(rid)
+            y += 14
         # 새 버전 안내 카드 (updater.py) — 새 버전이 있을 때만 · 업데이트는 사용자가 릴리스 페이지에서 직접 받음(강제 업데이트 없음) · 「나중에」로 이번 실행 동안 숨김
         U = getattr(S, 'upd', None) or {}; up = self.meta.get('upd')
         if up and U.get('state') == 'avail' and not U.get('hide'):
@@ -736,7 +756,8 @@ class App:
         U = getattr(S, 'upd', None) or {}
         sig = (S.game, S.server, S.state, S.msg, S.clients, S.error, S.city, S.debug, S.gacha_count, S.gacha_status, tuple(round(v, 2) for v in S.pos) if live else None, self.hover, self.adv,
                U.get('state'), U.get('msg'), U.get('hide'), S.cfg.get('diag'), S.cfg.get('diag_ver'), self.note,
-               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'), S.cfg.get('autoquit'), bool(self.meta.get('updated')) and time.time() - self.t0 < 120)
+               S.cfg.get('remote'), S.cfg.get('remote_code'), getattr(S, 'remote', ''), getattr(S, 'viewers', 0), getattr(S, 'remote_msg', ''), S.cfg.get('stats'), S.cfg.get('tray'), S.cfg.get('autoquit'), bool(self.meta.get('updated')) and time.time() - self.t0 < 120,
+               tuple(getattr(S, 'secblock', None) or ()) if getattr(S, 'secblock', None) is not None else None)
         while self.tray.ev:                                                  # 트레이 아이콘에서 누른 것 (다른 스레드 → 여기서 처리)
             ev = self.tray.ev.pop(0)
             if ev == 'show':
