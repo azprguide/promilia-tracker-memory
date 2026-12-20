@@ -58,10 +58,13 @@ class MBI(ctypes.Structure):
                 ('RegionSize', ctypes.c_ulonglong), ('State', W.DWORD), ('Protect', W.DWORD), ('Type', W.DWORD)]
 
 
-def find_pid(name='AzurPromilia.exe'):
-    out = subprocess.run(['tasklist', '/FI', f'IMAGENAME eq {name}', '/FO', 'CSV', '/NH'], capture_output=True, text=True,
-                         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout.strip()
-    return int(out.split('","')[1]) if name in out else None
+def find_pid(names=('AzurPromilia.exe', 'AzurPromiliaJP.exe')):   # 앞의 이름 우선
+    for name in names:
+        out = subprocess.run(['tasklist', '/FI', f'IMAGENAME eq {name}', '/FO', 'CSV', '/NH'], capture_output=True, text=True,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)).stdout.strip()
+        if name in out:
+            return int(out.split('","')[1])
+    return None
 
 
 def is_admin():
